@@ -1,0 +1,13 @@
+create type public.publication_status as enum ('draft','published');
+create table public.site_sections (id text primary key, title text not null, is_visible boolean not null default true, sort_order integer not null default 0, publication_status public.publication_status not null default 'draft', content jsonb not null default '{}'::jsonb, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+create table public.media (id uuid primary key default gen_random_uuid(), path text not null, filename text not null, mime_type text not null, size_bytes bigint not null, created_at timestamptz not null default now());
+create table public.admin_users (user_id uuid primary key references auth.users(id) on delete cascade, created_at timestamptz not null default now());
+alter table public.site_sections enable row level security; alter table public.media enable row level security; alter table public.admin_users enable row level security;
+create policy "public reads published visible sections" on public.site_sections for select using (is_visible = true and publication_status = 'published');
+create policy "admins manage sections" on public.site_sections for all using (exists(select 1 from public.admin_users where user_id = auth.uid())) with check (exists(select 1 from public.admin_users where user_id = auth.uid()));
+create policy "admins manage media" on public.media for all using (exists(select 1 from public.admin_users where user_id = auth.uid())) with check (exists(select 1 from public.admin_users where user_id = auth.uid()));
+create policy "admin reads self" on public.admin_users for select using (user_id = auth.uid());
+insert into storage.buckets (id,name,public) values ('orane-media','orane-media',true) on conflict do nothing;
+create policy "public media read" on storage.objects for select using (bucket_id = 'orane-media');
+create policy "admins upload media" on storage.objects for insert with check (bucket_id = 'orane-media' and exists(select 1 from public.admin_users where user_id = auth.uid()));
+create policy "admins delete media" on storage.objects for delete using (bucket_id = 'orane-media' and exists(select 1 from public.admin_users where user_id = auth.uid()));
