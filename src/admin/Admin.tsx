@@ -114,16 +114,19 @@ function Field({ def, value, onChange }: { def: FieldDef; value: FieldValue | un
   else if (def.kind === 'video') control = <VideoInput value={s} onChange={onChange} />;
   else if (def.kind === 'select') control = <div className="cms-segment">{def.options!.map(([v, l], i) => <button key={v} className={(s || (i === 0 ? v : '')) === v ? 'on' : ''} onClick={() => onChange(v)}>{l}</button>)}</div>;
   else control = <input className="cms-input" value={s} placeholder={def.placeholder} onChange={e => onChange(e.target.value)} />;
-  return <label className={`cms-field${def.wide || def.kind === 'image' || def.kind === 'video' || def.kind === 'textarea' ? ' wide' : ''}`} onClick={def.kind === 'select' || def.kind === 'image' || def.kind === 'video' ? e => e.preventDefault() : undefined}>
+  const cls = `cms-field${def.wide || def.kind === 'image' || def.kind === 'video' || def.kind === 'textarea' ? ' wide' : ''}`;
+  const inner = <>
     <span className="cms-label">{def.label}</span>{control}
     <LinkStatus fieldKey={def.key} value={s} />
     {def.help && <small className="cms-help">{def.help}</small>}
-  </label>;
+  </>;
+  // Поля с кнопками (загрузка файла, переключатели) — в <div>: внешний <label> перехватывал клик, и окно выбора файла не открывалось.
+  return def.kind === 'select' || def.kind === 'image' || def.kind === 'video' ? <div className={cls}>{inner}</div> : <label className={cls}>{inner}</label>;
 }
 
 /* ================= повторяющиеся элементы ================= */
 
-const LIST_TITLES: Partial<Record<Block['type'], string>> = { profile: 'Цифры в карточке', timeline: 'Этапы', stats: 'Цифры', testimonials: 'Отзывы', faq: 'Вопросы', pricing: 'Тарифы', gallery: 'Фотографии' };
+const LIST_TITLES: Partial<Record<Block['type'], string>> = { profile: 'Цифры в карточке', story: 'Направления', timeline: 'Этапы', stats: 'Цифры', testimonials: 'Отзывы', faq: 'Вопросы', pricing: 'Тарифы', gallery: 'Фотографии' };
 
 function ItemsEditor({ block, onChange }: { block: Block; onChange: (items: ItemData[], mergeKey?: string) => void }) {
   const def = BLOCKS[block.type];
@@ -138,7 +141,6 @@ function ItemsEditor({ block, onChange }: { block: Block; onChange: (items: Item
 
   return <div className="cms-items">
     <div className="cms-items-head"><h3>{LIST_TITLES[block.type] || 'Элементы'} <b>{arr.length}</b></h3></div>
-    {block.type === 'testimonials' && <TgBulkAdd existing={arr} onAdd={posts => onChange([...arr, ...posts])} />}
     {arr.length === 0 && <div className="cms-empty-items">Пока пусто — добавь первый элемент.</div>}
     {arr.map((x, i) => <div key={x.id} className={`cms-item${open === x.id ? ' open' : ''}${x.hidden ? ' is-hidden' : ''}`}>
       <div className="cms-item-head" onClick={() => setOpen(open === x.id ? null : x.id)}>
@@ -235,6 +237,7 @@ function PresetMiniature({ type, variant }: { type: Block['type']; variant?: str
     gallery: <div className="pm-cols3">{bars(6, 'photo')}</div>,
     contacts: <div className="pm-split"><div>{bars(1, 'h')}<b /></div><div>{bars(4, 'line')}</div></div>,
     profile: <div className="pm-split"><div>{bars(1, 'h')}{bars(3, 'line')}</div><div className="pm-img tall" /></div>,
+    story: <div className="pm-cols4"><i className="stat" /><i className="stat" /><i className="stat" /><i className="stat" /></div>,
     showcase: <div className="pm-center"><div className="pm-img play" style={{ width: '80%', height: 50 }} />{bars(1)}</div>,
   };
   return <div className="cms-mini">{m[type]}</div>;

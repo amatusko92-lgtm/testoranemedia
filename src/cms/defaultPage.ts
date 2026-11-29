@@ -41,7 +41,7 @@ export function migrateV4(old: Record<string, any>): Page {
     if (old.testimonials) get('voices').data.items = conv(old.testimonials, x => ({ name: x.title, result: x.meta || '', text: x.text, image: x.image || '' }));
     if (old.contacts) Object.assign(get('contacts').data, { title: old.contacts.title, text: old.contacts.text, email: old.contacts.email, telegram: old.contacts.telegram, instagram: old.contacts.instagram });
   } catch { /* битые данные — остаёмся на стандартной странице */ }
-  return toV6(page);
+  return toV8(toV7(toV6(page)));
 }
 
 /* ================= версия 6: «Кто я» → видео БНМ → отзывы ================= */
@@ -82,7 +82,7 @@ export function showcaseData(bnm?: BlockData): BlockData {
     eyebrow: 'ШАГ 1 · БЛОГ НА МИЛЛИОН',
     title: 'Посмотри видео —\n*что стоит за 5.1 млн ₽*',
     video: str(b, 'videoUrl'),
-    poster: '/photos/bnm-poster.jpg',
+    poster: '/photos/bnm-channel.jpg',
     logo: str(b, 'cover') || '/bnm-cover.jpg',
     name: 'Блог на миллион',
     text: str(b, 'text') || 'Система, по которой я построил блог с нуля до 5.1 млн ₽ — всё по шагам.',
@@ -99,12 +99,12 @@ export function showcaseData(bnm?: BlockData): BlockData {
  * а их тексты переносятся в новые блоки «Кто я» и «Видео БНМ».
  */
 export function toV6(page: Page): Page {
-  if ((page.version || 0) >= PAGE_VERSION) return page;
+  if ((page.version || 0) >= 6) return page;
   const blocks: Block[] = JSON.parse(JSON.stringify(page.blocks));
   const byId = (id: string, type: Block['type']) => blocks.find(b => b.id === id && b.type === type) || blocks.find(b => b.type === type);
   const top = byId('top', 'hero'), about = byId('about', 'about'), path = byId('path', 'timeline'), stats = byId('stats', 'stats');
   const bnm = byId('bnm', 'media'), voices = byId('voices', 'testimonials'), contacts = byId('contacts', 'contacts');
-  if (blocks.some(b => b.type === 'profile' || b.type === 'showcase')) return { version: PAGE_VERSION, blocks };
+  if (blocks.some(b => b.type === 'profile' || b.type === 'showcase')) return { version: 6, blocks };
 
   const profile: Block = { id: 'me', type: 'profile', label: 'Кто я', nav: 'Обо мне', data: profileData({ about: about?.data, path: path?.data, contacts: contacts?.data }) };
   const life: Block = { id: 'life', type: 'gallery', label: 'Фото', data: galleryData() };
@@ -130,11 +130,95 @@ export function toV6(page: Page): Page {
     const miro: Block = { id: uid(), type: 'media', label: 'Карта БНМ · Miro', data: { ...bnm.data, showVideo: false, showMiro: true, cover: '', eyebrow: 'КАРТА СИСТЕМЫ', title: 'Вся система\n*на одной доске.*', text: '', cta: '' } };
     out.splice(out.indexOf(showcase) + 1, 0, miro);
   }
-  return { version: PAGE_VERSION, blocks: out };
+  return { version: 6, blocks: out };
 }
 
 /** Стартовая страница: «Кто я» → бегущая строка → видео БНМ → отзывы → контакты. */
 export function defaultPage(): Page {
-  const p = toV6(legacyPage());
+  const p = toV8(toV7(toV6(legacyPage())));
   return { version: PAGE_VERSION, blocks: p.blocks.filter(b => !b.hidden) };
+}
+
+/* ================= версия 7: вместо «Жизнь в кадре» — рассказ о БНМ ================= */
+
+export function storyData(): BlockData {
+  return {
+    eyebrow: 'ЧТО ТАКОЕ БНМ',
+    title: 'Полжизни опыта —\n*в одной системе*',
+    text: 'Я потратил полжизни, чтобы разобраться, как работают соцсети: как привлекать внимание, развивать личный бренд и превращать навыки в деньги.\nБлагодаря интернету я стал финансово свободным в 19 — и по пути совершил кучу ошибок, понял вещи, до которых люди доходят годами.\nПостепенно начал собирать всё самое полезное в одном месте: свои наработки, инструкции, гайды, разборы и опыт окружения, которое уже добилось результата.',
+    highlight: 'Так появился\n*«Блог на миллион»*',
+    image: '/photos/oleg-desk.jpg',
+    caption: 'Полжизни — за этим столом',
+    pillarsTitle: 'Из чего состоит БНМ',
+    items: items([
+      { icon: '🧠', title: 'Мышление', text: 'Прежде чем строить навык, бизнес или медиа — разберись, как ты сам думаешь и действуешь.', image: '/photos/oleg-window.jpg' },
+      { icon: '🌿', title: 'Жизнь и среда', text: 'То, что влияет на тебя каждый день: окружение, страхи, отношения, привычки и отдых.', image: '/oleg-hero.jpg' },
+      { icon: '🎯', title: 'Навык и деньги', text: 'Не ищи «способ заработать». Найди то, что можешь научиться делать хорошо, — и научись превращать это в деньги.', image: '/oleg-pool.jpg' },
+      { icon: '📱', title: 'Медиа', text: 'Соцсети — это внимание, аудитория, возможности и деньги. Научись ими управлять.', image: '/photos/bnm-poster.jpg' },
+    ]),
+    prodEyebrow: '🏆 ПРОДЮСИРОВАНИЕ',
+    prodTitle: 'ORANE\n*MEDIA BRAND*',
+    prodLead: 'Ты можешь жить так, как хочешь, а не так, как тебе говорят.',
+    prodText: 'Мы не просто изучаем материалы — вместе разбираемся, что конкретно делать именно тебе.',
+    prodListTitle: 'Внутри работы',
+    prodList: 'Разберём твои затыки и непонимания\nНайдём сильные стороны и навык\nРазберём связку «навык + медиа»\nПостроим стратегию личного бренда\nВыстроим воронку клиентов\nБудем работать с заявками и монетизацией',
+    prodImage: '/bnm-cover.jpg',
+    cta: 'Хочу на продюсирование',
+    ctaLink: '#contacts',
+  };
+}
+
+export function toV7(page: Page): Page {
+  if ((page.version || 0) >= 7) return page;
+  const blocks: Block[] = JSON.parse(JSON.stringify(page.blocks));
+  if (blocks.some(b => b.type === 'story')) return { version: 7, blocks };
+  const story: Block = { id: 'about-bnm', type: 'story', label: 'Что такое БНМ', nav: 'Что такое БНМ', data: storyData() };
+  const life = blocks.find(b => b.id === 'life' && b.type === 'gallery');
+  let out = blocks;
+  if (life) {
+    out = blocks.filter(b => b !== life);
+    out.splice(blocks.indexOf(life), 0, story);
+    life.hidden = true; life.nav = '';
+    out.push(life);
+  } else {
+    const i = out.findIndex(b => b.type === 'profile');
+    out.splice(i < 0 ? 0 : i + 1, 0, story);
+  }
+  for (const b of out) if (b.type === 'showcase' && str(b.data, 'poster') === '/photos/bnm-poster.jpg') b.data.poster = '/photos/bnm-channel.jpg';
+  return { version: 7, blocks: out };
+}
+
+/* ================= версия 8: свои карточки отзывов вместо постов Telegram ================= */
+
+export const XELDOR_TEXT = [
+  'Привет, хочу поделиться результатом. Недавно кидал тебе своё начало: пробовал шортсы, ещё не понимая, какие могут быть амбиции и как на этом заработать. Это было буквально 4 дня назад (13 ноября) — тогда у меня был абсолютно мёртвый канал на 956 подписчиков, который с 2024 года был никому не нужен.',
+  '14 ноября я выкладываю свой первый шортс, и он сразу стреляет на 29к просмотров — с него подписалась 1000 человек. Я очень удивился и понял, что это реально хорошая ниша. В этот же ролик я вставил рекламу: с него я могу получить чью-то часовую зарплату, а потратил на шортс минут 5, максимум 10.',
+  'Второй шортс — 20к просмотров, но подписок мало, около 72. Следующий набирает 37,6к и приносит 235 подписчиков.',
+  'Теперь самое интересное. Залил ещё один шортс — за день 3к просмотров, я даже немного расстроился. Через 2 дня у него 200к просмотров и 6300 новых подписчиков. Вчера перед сном я радовался 3к подписчиков (кидал это в конфу приватки, если помнишь), а сегодня готов радоваться первым 10к на YouTube. Следующий ролик сразу набрал 30к просмотров и 700 подписчиков.',
+  'Я посчитал, сколько получу, если выведу оплату за рекламу в этих роликах, — выходит около 80 долларов. 80, б***ь, долларов просто за то, что трачу по 5–10 минут на один шортс. 80 долларов за 4 ё***ных дня.',
+  'И самое крутое — этому я научился, состоя в чате приватки. Там очень классные ребята, которые тоже кидают свои результаты. Я наблюдал за ними, заобщался с некоторыми — и если бы не они, я бы вообще не начал заниматься YouTube: у меня было 0 мотивации.',
+].join('\n\n');
+
+export function xeldorReview(): ItemData {
+  return {
+    id: uid(), name: 'xeldor', avatar: '/reviews/xeldor-avatar.jpg', niche: 'YouTube Shorts · участник приватки', date: '13 → 17 ноября 2026',
+    result: '956 → 9 342 подписчика за 4 дня',
+    stats: '270 тыс. | просмотров за 48 часов\n~$80 | с рекламы в шортсах\n5–10 мин | на один шортс',
+    quote: '80 долларов за 4 дня — просто за то, что трачу по 5–10 минут на один шортс.',
+    text: XELDOR_TEXT, image: '/reviews/xeldor-1.jpg', image2: '/reviews/xeldor-2.jpg', image3: '',
+  };
+}
+
+export function toV8(page: Page): Page {
+  if ((page.version || 0) >= 8) return page;
+  const blocks: Block[] = JSON.parse(JSON.stringify(page.blocks));
+  for (const b of blocks) {
+    if (b.type !== 'testimonials') continue;
+    // Посты Telegram больше не показываем — оставляем только свои карточки (у них есть имя или текст).
+    const own = list(b.data).filter(i => !str(i, 'tgPost') && (str(i, 'name') || str(i, 'text')));
+    if (!own.some(i => str(i, 'name').toLowerCase() === 'xeldor')) own.unshift(xeldorReview());
+    b.data = { ...b.data, items: own, channelUrl: '', channelCta: '' };
+    if (!str(b.data, 'text') || /telegram|канал/i.test(str(b.data, 'text'))) b.data.text = 'Реальные результаты участников — их словами и со скринами статистики.';
+  }
+  return { version: 8, blocks };
 }

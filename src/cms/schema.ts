@@ -1,5 +1,5 @@
 import { Block, BlockData, BlockType, items, list, str, uid } from './types';
-import { galleryData, profileData, showcaseData } from './defaultPage';
+import { galleryData, profileData, showcaseData, storyData, xeldorReview } from './defaultPage';
 
 export type FieldKind = 'text' | 'textarea' | 'image' | 'video' | 'url' | 'toggle' | 'select';
 export type FieldDef = { key: string; label: string; kind: FieldKind; placeholder?: string; help?: string; options?: [string, string][]; wide?: boolean };
@@ -76,16 +76,20 @@ export const BLOCKS: Record<BlockType, BlockDef> = {
     summary: d => [bool(d, 'showVideo') && (str(d, 'videoUrl') ? 'видео ✓' : 'видео — нет ссылки'), bool(d, 'showMiro') && (str(d, 'miroUrl') ? 'Miro ✓' : 'Miro — нет ссылки')].filter(Boolean).join(' · ') || 'ничего не включено',
   },
   testimonials: {
-    type: 'testimonials', name: 'Отзывы', icon: '❝', description: 'Посты из Telegram-канала и/или свои карточки отзывов.',
-    fields: [eyebrow, title(), text('Подпись под заголовком'), { key: 'align', label: 'Заголовок', kind: 'select', options: [['left', 'Слева'], ['center', 'По центру']] },
-      { key: 'channelUrl', label: 'Канал с отзывами', kind: 'url', placeholder: 'https://t.me/oranereviews', help: 'Под отзывами появится кнопка «Все отзывы в Telegram»' },
-      { key: 'channelCta', label: 'Текст кнопки канала', kind: 'text', placeholder: 'Все отзывы в Telegram' }],
-    itemName: 'Отзыв', addLabel: 'Добавить карточку вручную',
+    type: 'testimonials', name: 'Отзывы', icon: '❝', description: 'Карточки отзывов: аватар, результат, цифры, цитата, текст и скрины.',
+    fields: [eyebrow, title(), text('Подпись под заголовком'), { key: 'align', label: 'Заголовок', kind: 'select', options: [['left', 'Слева'], ['center', 'По центру']] }],
+    itemName: 'Отзыв', addLabel: 'Добавить отзыв',
     itemFields: [
-      { key: 'tgPost', label: 'Ссылка на пост в Telegram', kind: 'url', placeholder: 'https://t.me/oranereviews/12', wide: true, help: 'Если указана — пост показывается целиком: текст, фото, скрины статистики. Остальные поля тогда не нужны.' },
-      { key: 'name', label: 'Имя', kind: 'text' }, { key: 'result', label: 'Результат / кто это', kind: 'text' }, { key: 'text', label: 'Текст отзыва', kind: 'textarea', wide: true }, { key: 'image', label: 'Скриншот или фото (необязательно)', kind: 'image', wide: true }],
-    newItem: () => ({ tgPost: '', name: 'Имя', result: '', text: '', image: '' }),
-    summary: d => { const all = list(d); const tg = all.filter(i => str(i, 'tgPost')).length; return all.length ? `${count(all.length, 'отзыв', 'отзыва', 'отзывов')}${tg ? ` · ${tg} из Telegram` : ''}` : (str(d, 'channelUrl') ? 'только ссылка на канал' : 'пусто'); },
+      { key: 'name', label: 'Ник / имя', kind: 'text' }, { key: 'niche', label: 'Ниша / кто это', kind: 'text', placeholder: 'YouTube Shorts · участник приватки' },
+      { key: 'avatar', label: 'Аватарка', kind: 'image', wide: true },
+      { key: 'result', label: 'Главный результат (крупно, золотом)', kind: 'text', wide: true, placeholder: '956 → 9 342 подписчика за 4 дня' },
+      { key: 'date', label: 'Период / дата', kind: 'text', placeholder: '13 → 17 ноября' },
+      { key: 'stats', label: 'Цифры — каждая с новой строки', kind: 'textarea', wide: true, placeholder: '270 тыс. | просмотров за 48 часов', help: 'Формат: значение | подпись. Пусто — без цифр.' },
+      { key: 'quote', label: 'Короткая цитата (крупно)', kind: 'textarea', wide: true },
+      { key: 'text', label: 'Полный текст отзыва', kind: 'textarea', wide: true, help: 'Пустая строка между абзацами. На сайте показывается начало и кнопка «Читать полностью».' },
+      { key: 'image', label: 'Скрин 1', kind: 'image', wide: true }, { key: 'image2', label: 'Скрин 2', kind: 'image', wide: true }, { key: 'image3', label: 'Скрин 3', kind: 'image', wide: true }],
+    newItem: () => ({ name: 'Ник', niche: '', avatar: '', result: 'Результат', date: '', stats: '', quote: '', text: '', image: '', image2: '', image3: '' }),
+    summary: d => list(d).length ? count(list(d).length, 'отзыв', 'отзыва', 'отзывов') : 'пусто',
   },
   faq: {
     type: 'faq', name: 'Вопросы и ответы', icon: '?', description: 'Раскрывающийся список частых вопросов.',
@@ -144,6 +148,26 @@ export const BLOCKS: Record<BlockType, BlockDef> = {
     newItem: () => ({ value: '0', label: 'подпись' }),
     summary: d => [str(d, 'name'), list(d).map(i => str(i, 'value')).slice(0, 2).join(' · ')].filter(Boolean).join(' — '),
   },
+  story: {
+    type: 'story', name: 'Что такое БНМ', icon: '◆', description: 'История, направления с фото и карточка продюсирования.',
+    fields: [eyebrow, title(), text('История (каждый абзац с новой строки)'),
+      { key: 'highlight', label: 'Крупная фраза после истории', kind: 'textarea', help: TITLE_HELP },
+      { key: 'image', label: 'Фото к истории', kind: 'image', wide: true }, { key: 'caption', label: 'Подпись к фото', kind: 'text' },
+      { key: 'pillarsTitle', label: 'Заголовок направлений', kind: 'text' },
+      { key: 'prodEyebrow', label: 'Продюсирование: надзаголовок', kind: 'text' },
+      { key: 'prodTitle', label: 'Продюсирование: заголовок', kind: 'textarea', help: TITLE_HELP },
+      { key: 'prodLead', label: 'Продюсирование: главная фраза', kind: 'textarea' },
+      { key: 'prodText', label: 'Продюсирование: описание', kind: 'textarea' },
+      { key: 'prodListTitle', label: 'Заголовок списка', kind: 'text' },
+      { key: 'prodList', label: 'Пункты работы — каждый с новой строки', kind: 'textarea', wide: true },
+      { key: 'prodImage', label: 'Картинка в карточке продюсирования', kind: 'image', wide: true, help: 'Пусто — без картинки. Можно убрать карточку целиком, очистив заголовок.' },
+      ...cta],
+    itemName: 'Направление', addLabel: 'Добавить направление',
+    itemFields: [{ key: 'icon', label: 'Эмодзи', kind: 'text', placeholder: '🧠' }, { key: 'title', label: 'Название', kind: 'text' },
+      { key: 'text', label: 'Описание', kind: 'textarea', wide: true }, { key: 'image', label: 'Фото', kind: 'image', wide: true }],
+    newItem: () => ({ icon: '✨', title: 'Новое направление', text: 'Описание', image: '' }),
+    summary: d => `${list(d).length} направл. · ${str(d, 'prodTitle') ? 'с продюсированием' : 'без продюсирования'}`,
+  },
   showcase: {
     type: 'showcase', name: 'Видео БНМ', icon: '▶', description: 'Большое видео (можно загрузить файл), логотип, описание и кнопки.',
     fields: [eyebrow, title(),
@@ -195,6 +219,8 @@ export const PRESETS: Preset[] = [
     data: () => ({ eyebrow: 'МАНИФЕСТ', title: 'Свобода —\nэто *навык.*', text: T, align: 'center' }) },
 
   // Продукт
+  { id: 'story', category: 'Продукт', type: 'story', name: 'Что такое БНМ', nav: 'Что такое БНМ', description: 'История, 4 направления с фото и продюсирование.',
+    data: () => storyData() },
   { id: 'showcase', category: 'Продукт', type: 'showcase', name: 'Видео БНМ', nav: 'БНМ', description: 'Видео на всю ширину + логотип, описание и кнопки.',
     data: () => showcaseData() },
   { id: 'bnm', category: 'Продукт', type: 'media', name: 'Блог на миллион', nav: 'БНМ', description: 'Видео + карта системы в Miro + кнопка.',
@@ -213,10 +239,8 @@ export const PRESETS: Preset[] = [
       { q: 'Подойдёт, если я начинаю с нуля?', a: T }, { q: 'Сколько времени нужно в день?', a: T }, { q: 'Когда будут первые результаты?', a: T }, { q: 'Как проходит обучение?', a: T }]) }) },
 
   // Доверие
-  { id: 'tgreviews', category: 'Доверие', type: 'testimonials', name: 'Отзывы из Telegram', nav: 'Отзывы', description: 'Посты канала целиком: фото, скрины статистики.',
-    data: () => ({ eyebrow: 'ШАГ 2 · РЕЗУЛЬТАТЫ', title: 'Посмотри, что\n*говорят другие*', text: 'Реальные результаты учеников — прямо из Telegram-канала.', align: 'center', channelUrl: 'https://t.me/oranereviews', channelCta: 'Все отзывы в Telegram', items: [] }) },
-  { id: 'testimonials', category: 'Доверие', type: 'testimonials', name: 'Отзывы', nav: 'Отзывы', description: '3 карточки: текст, имя, результат.',
-    data: () => ({ title: 'Отзывы\n*учеников.*', text: 'Что говорят те, кто прошёл путь вместе со мной.', items: items([1, 2, 3].map(() => ({ name: 'Имя ученика', result: 'Результат / ниша', text: 'Текст отзыва.', image: '' }))) }) },
+  { id: 'reviews', category: 'Доверие', type: 'testimonials', name: 'Отзывы — карточки', nav: 'Отзывы', description: 'Аватар, результат золотом, цифры, цитата, текст и скрины.',
+    data: () => ({ eyebrow: 'ШАГ 2 · РЕЗУЛЬТАТЫ', title: 'Посмотри, что\n*говорят другие*', text: 'Реальные результаты участников — их словами и со скринами статистики.', align: 'center', items: [xeldorReview()] }) },
   { id: 'screens', category: 'Доверие', type: 'testimonials', name: 'Отзывы-скриншоты', description: 'Для скринов из переписок и сторис.',
     data: () => ({ title: 'Скрины\n*от учеников.*', text: 'Без редактуры — как прислали.', items: items([1, 2, 3].map(() => ({ name: 'Имя', result: '', text: '', image: '' }))) }) },
   { id: 'gallery', category: 'Доверие', type: 'gallery', name: 'Галерея', description: 'Сетка фотографий с подписями.',

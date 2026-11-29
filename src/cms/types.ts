@@ -5,12 +5,12 @@ export type BlockData = { [key: string]: FieldValue | ItemData[] | undefined };
 export type BlockType =
   | 'hero' | 'marquee' | 'about' | 'timeline' | 'stats' | 'media' | 'testimonials'
   | 'faq' | 'pricing' | 'imageText' | 'text' | 'cta' | 'gallery' | 'contacts'
-  | 'profile' | 'showcase';
+  | 'profile' | 'showcase' | 'story';
 
 /** label — своё название блока в панели, nav — пункт меню в шапке сайта (пусто = не показывать). */
 export type Block = { id: string; type: BlockType; hidden?: boolean; label?: string; nav?: string; data: BlockData };
 export type Page = { version: number; blocks: Block[] };
-export const PAGE_VERSION = 6;
+export const PAGE_VERSION = 8;
 
 export const uid = (prefix = 'b') => prefix + Math.random().toString(36).slice(2, 9);
 

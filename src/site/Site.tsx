@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, ChevronDown, Instagram, Link2, Mail, Menu, Play, Send, X, Youtube } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Check, ChevronDown, Instagram, Link2, Mail, Menu, Play, Send, X, Youtube } from 'lucide-react';
 import { Block, BlockData, ItemData, Page, bool, list, miroEmbed, str, tgPostId, videoEmbed, asset, BASE } from '../cms/types';
 
 /* ---------- текстовые помощники ---------- */
@@ -95,6 +95,116 @@ function Media({ d }: { d: BlockData }) {
 }
 
 
+
+/* ---------- анимации ---------- */
+
+/** Число плавно «набегает», когда попадает в экран: «5.1 млн ₽» → 0 … 5.1 млн ₽. */
+function CountUp({ value }: { value: string }) {
+  const m = value.match(/^(\D*)(\d+(?:[.,]\d+)?)(.*)$/);
+  const ref = useRef<HTMLElement>(null);
+  const [shown, setShown] = useState(m ? m[1] + '0' + m[3] : value);
+  useEffect(() => {
+    if (!m || !ref.current) { setShown(value); return; }
+    const raw = m[2].replace(',', '.'), target = parseFloat(raw), dec = (raw.split('.')[1] || '').length, sep = m[2].includes(',') ? ',' : '.';
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setShown(value); return; }
+    let raf = 0;
+    const o = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return; o.disconnect();
+      const t0 = performance.now(), dur = 1400;
+      const tick = (t: number) => {
+        const k = Math.min(1, (t - t0) / dur), v = target * (1 - Math.pow(1 - k, 3));
+        setShown(m[1] + (k < 1 ? v.toFixed(dec).replace('.', sep) : m[2]) + m[3]);
+        if (k < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    }, { threshold: .4 });
+    o.observe(ref.current);
+    return () => { o.disconnect(); cancelAnimationFrame(raf); };
+  }, [value]);
+  return <strong ref={ref}>{shown}</strong>;
+}
+
+/** Полоска прогресса прокрутки, параллакс фото (data-parallax) и подсветка карточек (.glow) за курсором. */
+function useSiteMotion() {
+  useEffect(() => {
+    const bar = document.querySelector<HTMLElement>('.scroll-progress');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const h = document.documentElement.scrollHeight - innerHeight;
+      if (bar) bar.style.transform = `scaleX(${h > 0 ? Math.min(1, scrollY / h) : 0})`;
+      if (reduce) return;
+      document.querySelectorAll<HTMLElement>('[data-parallax]').forEach(el => {
+        const r = el.parentElement!.getBoundingClientRect();
+        if (r.bottom < -100 || r.top > innerHeight + 100) return;
+        const k = parseFloat(el.dataset.parallax || '0.12');
+        const off = (r.top + r.height / 2 - innerHeight / 2) * -k;
+        el.style.transform = `translate3d(0,${off.toFixed(1)}px,0) scale(1.14)`;
+      });
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    const onMove = (e: PointerEvent) => {
+      const card = (e.target as HTMLElement).closest?.('.glow') as HTMLElement | null; if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${e.clientX - r.left}px`); card.style.setProperty('--my', `${e.clientY - r.top}px`);
+    };
+    update();
+    addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); addEventListener('pointermove', onMove, { passive: true });
+    return () => { removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); removeEventListener('pointermove', onMove); cancelAnimationFrame(raf); };
+  }, []);
+}
+
+/* ---------- Что такое БНМ ---------- */
+
+function Story({ d }: { d: BlockData }) {
+  const lines = (k: string) => str(d, k).split('\n').map(x => x.trim()).filter(Boolean);
+  const pillars = shown(list(d));
+  const list2 = lines('prodList');
+  return <section className="section st">
+    <Reveal className="step-head">{str(d, 'eyebrow') && <p className="step-eyebrow">{str(d, 'eyebrow')}</p>}<h2>{rich(str(d, 'title'))}</h2></Reveal>
+
+    <div className="st-intro">
+      {str(d, 'image') && <Reveal className="st-photo"><div className="st-photo-in"><img data-parallax="0.08" src={asset(str(d, 'image'))} alt="" loading="lazy" /></div>{str(d, 'caption') && <span>{str(d, 'caption')}</span>}</Reveal>}
+      <div className="st-copy">
+        <Reveal className="st-text stg">{lines('text').map((p, i) => <p key={i} style={{ '--i': i } as React.CSSProperties}>{rich(p)}</p>)}</Reveal>
+        {str(d, 'highlight') && <Reveal className="st-highlight"><p>{rich(str(d, 'highlight'))}</p></Reveal>}
+      </div>
+    </div>
+
+    {pillars.length > 0 && <>
+      {str(d, 'pillarsTitle') && <Reveal className="st-sub"><span>{str(d, 'pillarsTitle')}</span></Reveal>}
+      <div className="st-pillars">
+        {pillars.map((x, i) => <Reveal key={x.id} className={`st-pillar glow${i % 2 ? ' flip' : ''}`}>
+          <div className="st-pillar-media">{str(x, 'image') ? <img data-parallax="0.1" src={asset(str(x, 'image'))} alt={str(x, 'title')} loading="lazy" /> : <div className="st-pillar-empty">{str(x, 'icon')}</div>}</div>
+          <div className="st-pillar-copy">
+            <span className="st-no">{String(i + 1).padStart(2, '0')}</span>
+            <h3><i>{str(x, 'icon')}</i>{str(x, 'title')}</h3>
+            <p>{str(x, 'text')}</p>
+          </div>
+        </Reveal>)}
+      </div>
+    </>}
+
+    {str(d, 'prodTitle') && <Reveal className="st-prod glow">
+      <div className="st-prod-head">
+        {str(d, 'prodEyebrow') && <p className="st-prod-eyebrow">{str(d, 'prodEyebrow')}</p>}
+        <h3>{rich(str(d, 'prodTitle'))}</h3>
+        {str(d, 'prodLead') && <p className="st-prod-lead">{str(d, 'prodLead')}</p>}
+        {str(d, 'prodText') && <p className="st-prod-text">{str(d, 'prodText')}</p>}
+        <Btn text={str(d, 'cta')} href={str(d, 'ctaLink')} />
+      </div>
+      <div className="st-prod-body">
+        {str(d, 'prodImage') && <img className="st-prod-img" src={asset(str(d, 'prodImage'))} alt="" loading="lazy" />}
+        {list2.length > 0 && <div className="st-prod-list">
+          {str(d, 'prodListTitle') && <b>{str(d, 'prodListTitle')}</b>}
+          <ul className="stg">{list2.map((t, i) => <li key={i} style={{ '--i': i } as React.CSSProperties}><span><Check size={14} /></span>{t}</li>)}</ul>
+        </div>}
+      </div>
+    </Reveal>}
+  </section>;
+}
+
 /* ---------- «Кто я» ---------- */
 
 function daysUntil(date: string): number | null {
@@ -123,12 +233,12 @@ function Profile({ d }: { d: BlockData }) {
     {str(d, 'title') && <Reveal className="step-head"><h2>{rich(str(d, 'title'))}</h2></Reveal>}
     <div className="pf-grid">
       <div className="pf-col">
-        <Reveal className="pf-card pf-id">
+        <Reveal className="pf-card pf-id glow">
           {str(d, 'name') && <h3 className="pf-name">{str(d, 'name')}</h3>}
           {str(d, 'role') && <p className="pf-role"><b>Деятельность:</b> {str(d, 'role')}</p>}
           {(stats.length > 0 || days !== null) && <div className="pf-stats">
-            {stats.map(x => <div key={x.id} className="pf-stat"><strong>{str(x, 'value')}</strong><span>{str(x, 'label')}</span></div>)}
-            {days !== null && <div className="pf-stat pf-dembel"><strong>{days}</strong><span>{dayWord(days)} {str(d, 'dembelLabel') || 'до дембеля'}</span></div>}
+            {stats.map(x => <div key={x.id} className="pf-stat"><CountUp value={str(x, 'value')} /><span>{str(x, 'label')}</span></div>)}
+            {days !== null && <div className="pf-stat pf-dembel"><CountUp value={String(days)} /><span>{dayWord(days)} {str(d, 'dembelLabel') || 'до дембеля'}</span></div>}
           </div>}
         </Reveal>
         {str(d, 'text') && <Reveal className="pf-card pf-story">{paragraphs(str(d, 'text'))}</Reveal>}
@@ -139,7 +249,7 @@ function Profile({ d }: { d: BlockData }) {
         {socials.length > 0 && <Reveal className="pf-socials">{socials.map(([k, name, icon]) => <a key={k} href={social(k, str(d, k))} target="_blank" rel="noreferrer">{icon}{name}<ArrowUpRight size={14} /></a>)}</Reveal>}
       </div>
       <div className="pf-media">
-        {str(d, 'image') ? <Reveal className="pf-photo"><img src={asset(str(d, 'image'))} alt={str(d, 'name')} loading="lazy" /></Reveal> : <div className="pf-photo"><Placeholder title="Фото" text="Добавь фото в панели" /></div>}
+        {str(d, 'image') ? <Reveal className="pf-photo"><img data-parallax="0.06" src={asset(str(d, 'image'))} alt={str(d, 'name')} loading="lazy" /></Reveal> : <div className="pf-photo"><Placeholder title="Фото" text="Добавь фото в панели" /></div>}
         {str(d, 'proof') && <Reveal className="pf-proof"><img src={asset(str(d, 'proof'))} alt={str(d, 'proofCaption') || 'Результаты'} loading="lazy" />{str(d, 'proofCaption') && <span>{str(d, 'proofCaption')}</span>}</Reveal>}
       </div>
     </div>
@@ -193,22 +303,42 @@ function TelegramPost({ post }: { post: string }) {
   return <div className="tg-post" ref={ref}><a className="tg-post-fallback" href={`https://t.me/${post}`} target="_blank" rel="noreferrer">Открыть отзыв в Telegram ↗</a></div>;
 }
 
+function ReviewCard({ x, onZoom }: { x: ItemData; onZoom: (src: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const stats = str(x, 'stats').split('\n').map(l => l.split('|').map(t => t.trim())).filter(p => p[0]);
+  const shots = ['image', 'image2', 'image3'].map(k => str(x, k)).filter(Boolean);
+  const text = str(x, 'text');
+  const long = text.length > 420;
+  const initials = str(x, 'name').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase() || '★';
+  return <Reveal className={`rv glow${shots.length ? '' : ' no-shots'}`}>
+    <div className="rv-main">
+      <div className="rv-head">
+        {str(x, 'avatar') ? <img className="rv-ava" src={asset(str(x, 'avatar'))} alt="" loading="lazy" /> : <span className="rv-ava rv-ava-empty">{initials}</span>}
+        <div><b>{str(x, 'name')}</b>{str(x, 'niche') && <small>{str(x, 'niche')}</small>}</div>
+        {str(x, 'date') && <span className="rv-date">{str(x, 'date')}</span>}
+      </div>
+      {str(x, 'result') && <h3 className="rv-result">{str(x, 'result')}</h3>}
+      {stats.length > 0 && <div className="rv-stats stg">{stats.map((p, i) => <div key={i} style={{ '--i': i } as React.CSSProperties}><strong>{p[0]}</strong>{p[1] && <span>{p[1]}</span>}</div>)}</div>}
+      {str(x, 'quote') && <blockquote className="rv-quote">{str(x, 'quote')}</blockquote>}
+      {text && <div className={`rv-text${open || !long ? ' open' : ''}`}>{paragraphs(text)}</div>}
+      {text && long && <button className="rv-more" onClick={() => setOpen(!open)}>{open ? 'Свернуть' : 'Читать полностью'} <ChevronDown size={16} style={{ transform: open ? 'rotate(180deg)' : 'none' }} /></button>}
+    </div>
+    {shots.length > 0 && <div className={`rv-shots n${shots.length}`}>{shots.map((src, i) => <button key={i} className="rv-shot" onClick={() => onZoom(asset(src))} aria-label="Открыть скрин"><img src={asset(src)} alt={`Скрин результата ${i + 1}`} loading="lazy" /></button>)}</div>}
+  </Reveal>;
+}
+
 function Testimonials({ d }: { d: BlockData }) {
-  const all = shown(list(d));
-  const channel = str(d, 'channelUrl');
-  const tg = all.filter(x => tgPostId(str(x, 'tgPost')));
-  const cards = all.filter(x => !tgPostId(str(x, 'tgPost')));
+  const all = shown(list(d)).filter(x => !str(x, 'tgPost'));
+  const [zoom, setZoom] = useState<string | null>(null);
+  useEffect(() => {
+    if (!zoom) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setZoom(null);
+    addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey);
+  }, [zoom]);
   return <section className={`section voices${str(d, 'align') === 'center' ? ' is-centered' : ''}`}>{str(d, 'align') === 'center' ? <Reveal className="step-head">{str(d, 'eyebrow') && <p className="step-eyebrow">{str(d, 'eyebrow')}</p>}<h2>{rich(str(d, 'title'))}</h2>{str(d, 'text') && <p className="step-sub">{str(d, 'text')}</p>}</Reveal> : <Intro d={d} />}
-    {tg.length > 0 && <div className="tg-grid">{tg.map(x => <Reveal key={x.id} className="tg-cell"><TelegramPost post={tgPostId(str(x, 'tgPost'))!} /></Reveal>)}</div>}
-    {cards.length > 0 && <div className="testimonial-grid">{cards.map(x => <Reveal key={x.id} className="testimonial">
-      <span className="quote-mark">“</span>
-      {str(x, 'image') && <img className="testimonial-shot" src={asset(str(x, 'image'))} alt={`Отзыв: ${str(x, 'name')}`} loading="lazy" />}
-      {str(x, 'text') && <p>{str(x, 'text')}</p>}
-      <div><strong>{str(x, 'name')}</strong>{str(x, 'result') && <small>{str(x, 'result')}</small>}</div>
-    </Reveal>)}</div>}
-    {channel && (all.length === 0
-      ? <a className="tg-channel-card" href={channel} target="_blank" rel="noreferrer"><span className="tg-channel-icon"><Send size={22} /></span><div><b>{str(d, 'channelCta') || 'Все отзывы в Telegram'}</b><small>{channel.replace(/^https?:\/\//, '')}</small></div><ArrowUpRight size={22} /></a>
-      : <div className="tg-channel-row"><Btn text={str(d, 'channelCta') || 'Все отзывы в Telegram'} href={channel} /></div>)}
+    {all.length > 0 ? <div className="rv-list">{all.map(x => <ReviewCard key={x.id} x={x} onZoom={setZoom} />)}</div>
+      : <div className="rv-empty">Отзывы скоро появятся</div>}
+    {zoom && <div className="rv-lightbox" onClick={() => setZoom(null)} role="dialog"><img src={zoom} alt="" /><button aria-label="Закрыть"><X size={22} /></button></div>}
   </section>;
 }
 
@@ -272,7 +402,7 @@ function Contacts({ d }: { d: BlockData }) {
 const RENDER: Record<Block['type'], (p: { d: BlockData }) => React.ReactElement> = {
   hero: Hero, marquee: Marquee, about: About, timeline: Timeline, stats: Stats, media: Media, testimonials: Testimonials,
   faq: Faq, pricing: Pricing, imageText: ImageText, text: TextBlock, cta: Cta, gallery: Gallery, contacts: Contacts,
-  profile: Profile, showcase: Showcase,
+  profile: Profile, showcase: Showcase, story: Story,
 };
 
 export function BlockView({ block }: { block: Block }) {
@@ -287,6 +417,7 @@ export function Site({ page }: { page: Page }) {
   const blocks = page.blocks.filter(b => !b.hidden);
   const nav = blocks.filter(b => b.nav?.trim());
   const contacts = blocks.find(b => b.type === 'contacts');
+  useSiteMotion();
 
   // Предпросмотр в админке: прокрутка к выбранному блоку.
   useEffect(() => {
@@ -299,6 +430,7 @@ export function Site({ page }: { page: Page }) {
   }, []);
 
   return <div>
+    <div className="scroll-progress" aria-hidden />
     <header><a className="logo" href="#">ORANE<span>©</span></a>
       <nav className={menu ? 'open' : ''}>{nav.map(b => <a key={b.id} href={`#${b.id}`} onClick={() => setMenu(false)}>{b.nav}</a>)}
         {contacts && <a className="nav-cta" href={`#${contacts.id}`} onClick={() => setMenu(false)}>Связаться <ArrowUpRight size={16} /></a>}</nav>
