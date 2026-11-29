@@ -7,7 +7,7 @@ import { Block, BlockData, FieldValue, ItemData, Page, cloneBlock, list, miroEmb
 import { BLOCKS, CATEGORIES, FieldDef, PRESETS, Preset, blockFromPreset } from '../cms/schema';
 import { defaultPage } from '../cms/defaultPage';
 import { parsePage, usePage } from '../cms/store';
-import { supabase } from '../lib/supabase';
+import { SUPABASE_KEY, SUPABASE_URL, supabase } from '../lib/supabase';
 import './admin.css';
 
 /* ================= загрузка картинок ================= */
@@ -20,6 +20,59 @@ async function uploadImage(file: File): Promise<string> {
   const { error } = await supabase.storage.from('orane-media').upload(path, file, { contentType: file.type, upsert: false });
   if (error) throw new Error(error.message);
   return supabase.storage.from('orane-media').getPublicUrl(path).data.publicUrl;
+}
+
+/** Загрузка видео в Supabase Storage с прогрессом (обычный upload прогресс не показывает). */
+const VIDEO_LIMIT_MB = 50; // лимит размера файла на бесплатном тарифе Supabase
+async function uploadVideo(file: File, onProgress: (pct: number) => void): Promise<string> {
+  if (!supabase) throw new Error('Supabase не подключён — вставь ссылку на видео вручную.');
+  if (!/^video\/(mp4|webm|quicktime)$/.test(file.type) && !/\.(mp4|webm|mov|m4v)$/i.test(file.name)) throw new Error('Нужен видеофайл MP4, WEBM или MOV.');
+  if (file.size > VIDEO_LIMIT_MB * 1024 * 1024) throw new Error(`Файл ${(file.size / 1048576).toFixed(0)} МБ — больше лимита ${VIDEO_LIMIT_MB} МБ. Сожми видео (например, HandBrake → пресет «Fast 720p30») или положи файл в папку public и укажи путь /имя.mp4.`);
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error('Сессия истекла — выйди и войди в CMS заново.');
+  const ext = (file.name.match(/\.[a-z0-9]+$/i)?.[0] || '.mp4').toLowerCase();
+  const path = `video/${crypto.randomUUID()}${ext}`;
+  const base = SUPABASE_URL.replace(/\/$/, '');
+  await new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${base}/storage/v1/object/orane-media/${path}`);
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.setRequestHeader('apikey', SUPABASE_KEY);
+    xhr.setRequestHeader('Content-Type', file.type || 'video/mp4');
+    xhr.setRequestHeader('x-upsert', 'false');
+    xhr.setRequestHeader('cache-control', 'max-age=31536000');
+    xhr.upload.onprogress = e => e.lengthComputable && onProgress(Math.round(e.loaded / e.total * 100));
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) return resolve();
+      let msg = xhr.responseText; try { msg = JSON.parse(xhr.responseText).message || msg; } catch { /* текст как есть */ }
+      if (xhr.status === 413 || /exceeded|too large/i.test(msg)) msg = `Supabase не принял файл: он больше разрешённого размера (на бесплатном тарифе ${VIDEO_LIMIT_MB} МБ). Сожми видео и попробуй снова.`;
+      reject(new Error(msg || `Ошибка загрузки (${xhr.status})`));
+    };
+    xhr.onerror = () => reject(new Error('Обрыв соединения при загрузке. Проверь интернет и попробуй ещё раз.'));
+    xhr.send(file);
+  });
+  return supabase.storage.from('orane-media').getPublicUrl(path).data.publicUrl;
+}
+
+function VideoInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [pct, setPct] = useState<number | null>(null); const [err, setErr] = useState('');
+  const pick = async (file?: File) => {
+    if (!file) return; setErr(''); setPct(0);
+    try { onChange(await uploadVideo(file, setPct)); } catch (e) { setErr((e as Error).message); }
+    setPct(null);
+  };
+  const e = videoEmbed(value);
+  return <div className="cms-video">
+    <div className="cms-video-preview">{e?.type === 'video' ? <video src={e.src} controls preload="metadata" /> : e ? <span>▶ {e.source}</span> : <span>Видео не добавлено</span>}</div>
+    <input className="cms-input" value={value} placeholder="Загрузи файл или вставь ссылку: YouTube, RuTube, VK, …/video.mp4" onChange={ev => onChange(ev.target.value)} />
+    <div className="cms-row">
+      <label className="cms-btn small"><Upload size={14} />{pct !== null ? `Загрузка… ${pct}%` : 'Загрузить видео'}<input type="file" hidden accept="video/mp4,video/webm,video/quicktime,.mp4,.mov,.webm,.m4v" disabled={pct !== null} onChange={ev => { void pick(ev.target.files?.[0]); ev.target.value = ''; }} /></label>
+      {value && pct === null && <button className="cms-btn small ghost" onClick={() => onChange('')}><X size={14} />Убрать</button>}
+    </div>
+    {pct !== null && <div className="cms-progress"><i style={{ width: `${pct}%` }} /></div>}
+    {err && <p className="cms-error">{err}</p>}
+  </div>;
 }
 
 /* ================= поля ================= */
@@ -46,7 +99,7 @@ function ImageInput({ value, onChange }: { value: string; onChange: (v: string) 
 
 function LinkStatus({ fieldKey, value }: { fieldKey: string; value: string }) {
   if (!value.trim()) return null;
-  if (fieldKey === 'videoUrl') { const e = videoEmbed(value); return <span className={`cms-status ${e ? 'ok' : 'bad'}`}>{e ? `✓ Распознано: ${e.source}` : '✕ Не похоже на ссылку на видео'}</span>; }
+  if (fieldKey === 'videoUrl' || fieldKey === 'video') { const e = videoEmbed(value); return <span className={`cms-status ${e ? 'ok' : 'bad'}`}>{e ? `✓ Распознано: ${e.source}` : '✕ Не похоже на ссылку на видео'}</span>; }
   if (fieldKey === 'tgPost') { const id = tgPostId(value); return <span className={`cms-status ${id ? 'ok' : 'bad'}`}>{id ? `✓ Пост ${id}` : '✕ Нужна ссылка на пост вида t.me/канал/123'}</span>; }
   if (fieldKey === 'miroUrl') { const ok = !!miroEmbed(value); return <span className={`cms-status ${ok ? 'ok' : 'bad'}`}>{ok ? '✓ Доска Miro распознана' : '✕ Нужна ссылка вида miro.com/app/board/…'}</span>; }
   return null;
@@ -58,9 +111,10 @@ function Field({ def, value, onChange }: { def: FieldDef; value: FieldValue | un
   let control: React.ReactNode;
   if (def.kind === 'textarea') control = <textarea className="cms-input" rows={Math.min(10, Math.max(2, s.split('\n').length + 1))} value={s} placeholder={def.placeholder} onChange={e => onChange(e.target.value)} />;
   else if (def.kind === 'image') control = <ImageInput value={s} onChange={onChange} />;
+  else if (def.kind === 'video') control = <VideoInput value={s} onChange={onChange} />;
   else if (def.kind === 'select') control = <div className="cms-segment">{def.options!.map(([v, l], i) => <button key={v} className={(s || (i === 0 ? v : '')) === v ? 'on' : ''} onClick={() => onChange(v)}>{l}</button>)}</div>;
   else control = <input className="cms-input" value={s} placeholder={def.placeholder} onChange={e => onChange(e.target.value)} />;
-  return <label className={`cms-field${def.wide || def.kind === 'image' || def.kind === 'textarea' ? ' wide' : ''}`} onClick={def.kind === 'select' || def.kind === 'image' ? e => e.preventDefault() : undefined}>
+  return <label className={`cms-field${def.wide || def.kind === 'image' || def.kind === 'video' || def.kind === 'textarea' ? ' wide' : ''}`} onClick={def.kind === 'select' || def.kind === 'image' || def.kind === 'video' ? e => e.preventDefault() : undefined}>
     <span className="cms-label">{def.label}</span>{control}
     <LinkStatus fieldKey={def.key} value={s} />
     {def.help && <small className="cms-help">{def.help}</small>}
@@ -69,7 +123,7 @@ function Field({ def, value, onChange }: { def: FieldDef; value: FieldValue | un
 
 /* ================= повторяющиеся элементы ================= */
 
-const LIST_TITLES: Partial<Record<Block['type'], string>> = { timeline: 'Этапы', stats: 'Цифры', testimonials: 'Отзывы', faq: 'Вопросы', pricing: 'Тарифы', gallery: 'Фотографии' };
+const LIST_TITLES: Partial<Record<Block['type'], string>> = { profile: 'Цифры в карточке', timeline: 'Этапы', stats: 'Цифры', testimonials: 'Отзывы', faq: 'Вопросы', pricing: 'Тарифы', gallery: 'Фотографии' };
 
 function ItemsEditor({ block, onChange }: { block: Block; onChange: (items: ItemData[], mergeKey?: string) => void }) {
   const def = BLOCKS[block.type];
@@ -180,6 +234,8 @@ function PresetMiniature({ type, variant }: { type: Block['type']; variant?: str
     cta: <div className={`pm-cta ${variant || ''}`}><div>{bars(1, 'h')}</div><b /></div>,
     gallery: <div className="pm-cols3">{bars(6, 'photo')}</div>,
     contacts: <div className="pm-split"><div>{bars(1, 'h')}<b /></div><div>{bars(4, 'line')}</div></div>,
+    profile: <div className="pm-split"><div>{bars(1, 'h')}{bars(3, 'line')}</div><div className="pm-img tall" /></div>,
+    showcase: <div className="pm-center"><div className="pm-img play" style={{ width: '80%', height: 50 }} />{bars(1)}</div>,
   };
   return <div className="cms-mini">{m[type]}</div>;
 }

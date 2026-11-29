@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, ChevronDown, Instagram, Link2, Mail, Menu, Send, X, Youtube } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, ChevronDown, Instagram, Link2, Mail, Menu, Play, Send, X, Youtube } from 'lucide-react';
 import { Block, BlockData, ItemData, Page, bool, list, miroEmbed, str, tgPostId, videoEmbed, asset, BASE } from '../cms/types';
 
 /* ---------- текстовые помощники ---------- */
@@ -94,6 +94,89 @@ function Media({ d }: { d: BlockData }) {
   </section>;
 }
 
+
+/* ---------- «Кто я» ---------- */
+
+function daysUntil(date: string): number | null {
+  const m = date.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return null;
+  const target = new Date(+m[1], +m[2] - 1, +m[3]).getTime();
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  return Math.max(0, Math.round((target - today.getTime()) / 86400000));
+}
+const dayWord = (n: number) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? 'дня' : 'дней'; };
+
+function pathSteps(text: string) {
+  return text.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const p = l.split('|').map(x => x.trim());
+    return p.length >= 3 ? { meta: p[0], title: p[1], text: p.slice(2).join(' | ') } : p.length === 2 ? { meta: p[0], title: '', text: p[1] } : { meta: '', title: '', text: p[0] };
+  });
+}
+
+const SOCIALS: [string, string, React.ReactNode][] = [['telegram', 'Telegram', <Send size={16} />], ['instagram', 'Instagram', <Instagram size={16} />], ['youtube', 'YouTube', <Youtube size={16} />], ['vk', 'ВКонтакте', <Link2 size={16} />]];
+
+function Profile({ d }: { d: BlockData }) {
+  const days = daysUntil(str(d, 'dembelDate'));
+  const steps = pathSteps(str(d, 'path'));
+  const socials = SOCIALS.filter(([k]) => str(d, k));
+  const stats = shown(list(d));
+  return <section className="section pf">
+    {str(d, 'title') && <Reveal className="step-head"><h2>{rich(str(d, 'title'))}</h2></Reveal>}
+    <div className="pf-grid">
+      <div className="pf-col">
+        <Reveal className="pf-card pf-id">
+          {str(d, 'name') && <h3 className="pf-name">{str(d, 'name')}</h3>}
+          {str(d, 'role') && <p className="pf-role"><b>Деятельность:</b> {str(d, 'role')}</p>}
+          {(stats.length > 0 || days !== null) && <div className="pf-stats">
+            {stats.map(x => <div key={x.id} className="pf-stat"><strong>{str(x, 'value')}</strong><span>{str(x, 'label')}</span></div>)}
+            {days !== null && <div className="pf-stat pf-dembel"><strong>{days}</strong><span>{dayWord(days)} {str(d, 'dembelLabel') || 'до дембеля'}</span></div>}
+          </div>}
+        </Reveal>
+        {str(d, 'text') && <Reveal className="pf-card pf-story">{paragraphs(str(d, 'text'))}</Reveal>}
+        {steps.length > 0 && <Reveal className="pf-card pf-path">
+          <p className="pf-kicker">{str(d, 'pathTitle') || 'Мой путь'}</p>
+          <ol>{steps.map((st, i) => <li key={i}>{st.meta && <span className="pf-meta">{st.meta}</span>}{st.title && <b>{st.title}</b>}{st.text && <p>{st.text}</p>}</li>)}</ol>
+        </Reveal>}
+        {socials.length > 0 && <Reveal className="pf-socials">{socials.map(([k, name, icon]) => <a key={k} href={social(k, str(d, k))} target="_blank" rel="noreferrer">{icon}{name}<ArrowUpRight size={14} /></a>)}</Reveal>}
+      </div>
+      <div className="pf-media">
+        {str(d, 'image') ? <Reveal className="pf-photo"><img src={asset(str(d, 'image'))} alt={str(d, 'name')} loading="lazy" /></Reveal> : <div className="pf-photo"><Placeholder title="Фото" text="Добавь фото в панели" /></div>}
+        {str(d, 'proof') && <Reveal className="pf-proof"><img src={asset(str(d, 'proof'))} alt={str(d, 'proofCaption') || 'Результаты'} loading="lazy" />{str(d, 'proofCaption') && <span>{str(d, 'proofCaption')}</span>}</Reveal>}
+      </div>
+    </div>
+  </section>;
+}
+
+/* ---------- Видео БНМ ---------- */
+
+function FilePlayer({ src, poster }: { src: string; poster: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [started, setStarted] = useState(false);
+  const start = () => { setStarted(true); void ref.current?.play().catch(() => undefined); };
+  return <>
+    <video ref={ref} src={src} poster={poster || undefined} controls={started} playsInline preload="metadata" onPlay={() => setStarted(true)} />
+    {!started && <button className="sc-play" onClick={start} aria-label="Смотреть видео"><span><Play size={30} /></span></button>}
+  </>;
+}
+
+function Showcase({ d }: { d: BlockData }) {
+  const e = videoEmbed(str(d, 'video'));
+  const poster = str(d, 'poster') ? asset(str(d, 'poster')) : '';
+  return <section className="section sc">
+    <Reveal className="step-head">{str(d, 'eyebrow') && <p className="step-eyebrow">{str(d, 'eyebrow')}</p>}<h2>{rich(str(d, 'title'))}</h2></Reveal>
+    <Reveal className="sc-frame">
+      {!e ? (poster ? <><img className="sc-poster" src={poster} alt="" /><Placeholder title="Видео" text="Скоро здесь появится видео" /></> : <Placeholder title="Видео" text="Скоро здесь появится видео" />)
+        : e.type === 'video' ? <FilePlayer src={e.src} poster={poster} />
+        : <iframe src={e.src} title="Видео" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen loading="lazy" />}
+    </Reveal>
+    <Reveal className="sc-info">
+      {str(d, 'logo') && <img className="sc-logo" src={asset(str(d, 'logo'))} alt={str(d, 'name')} loading="lazy" />}
+      <div className="sc-copy">{str(d, 'name') && <h3>{str(d, 'name')}</h3>}{str(d, 'text') && <p>{str(d, 'text')}</p>}
+        <div className="sc-actions"><Btn text={str(d, 'cta')} href={str(d, 'ctaLink')} />{str(d, 'cta2') && <a className="sc-ghost" href={str(d, 'cta2Link') || '#'}>{str(d, 'cta2')} <ArrowDownRight size={16} /></a>}</div>
+      </div>
+    </Reveal>
+  </section>;
+}
+
 /** Официальный виджет Telegram: пост целиком — текст, фото, альбомы, видео. */
 function TelegramPost({ post }: { post: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -115,7 +198,7 @@ function Testimonials({ d }: { d: BlockData }) {
   const channel = str(d, 'channelUrl');
   const tg = all.filter(x => tgPostId(str(x, 'tgPost')));
   const cards = all.filter(x => !tgPostId(str(x, 'tgPost')));
-  return <section className="section voices"><Intro d={d} />
+  return <section className={`section voices${str(d, 'align') === 'center' ? ' is-centered' : ''}`}>{str(d, 'align') === 'center' ? <Reveal className="step-head">{str(d, 'eyebrow') && <p className="step-eyebrow">{str(d, 'eyebrow')}</p>}<h2>{rich(str(d, 'title'))}</h2>{str(d, 'text') && <p className="step-sub">{str(d, 'text')}</p>}</Reveal> : <Intro d={d} />}
     {tg.length > 0 && <div className="tg-grid">{tg.map(x => <Reveal key={x.id} className="tg-cell"><TelegramPost post={tgPostId(str(x, 'tgPost'))!} /></Reveal>)}</div>}
     {cards.length > 0 && <div className="testimonial-grid">{cards.map(x => <Reveal key={x.id} className="testimonial">
       <span className="quote-mark">“</span>
@@ -189,6 +272,7 @@ function Contacts({ d }: { d: BlockData }) {
 const RENDER: Record<Block['type'], (p: { d: BlockData }) => React.ReactElement> = {
   hero: Hero, marquee: Marquee, about: About, timeline: Timeline, stats: Stats, media: Media, testimonials: Testimonials,
   faq: Faq, pricing: Pricing, imageText: ImageText, text: TextBlock, cta: Cta, gallery: Gallery, contacts: Contacts,
+  profile: Profile, showcase: Showcase,
 };
 
 export function BlockView({ block }: { block: Block }) {

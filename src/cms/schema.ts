@@ -1,6 +1,7 @@
 import { Block, BlockData, BlockType, items, list, str, uid } from './types';
+import { galleryData, profileData, showcaseData } from './defaultPage';
 
-export type FieldKind = 'text' | 'textarea' | 'image' | 'url' | 'toggle' | 'select';
+export type FieldKind = 'text' | 'textarea' | 'image' | 'video' | 'url' | 'toggle' | 'select';
 export type FieldDef = { key: string; label: string; kind: FieldKind; placeholder?: string; help?: string; options?: [string, string][]; wide?: boolean };
 export type BlockDef = {
   type: BlockType;
@@ -76,7 +77,7 @@ export const BLOCKS: Record<BlockType, BlockDef> = {
   },
   testimonials: {
     type: 'testimonials', name: 'Отзывы', icon: '❝', description: 'Посты из Telegram-канала и/или свои карточки отзывов.',
-    fields: [title(), text('Подпись справа от заголовка'),
+    fields: [eyebrow, title(), text('Подпись под заголовком'), { key: 'align', label: 'Заголовок', kind: 'select', options: [['left', 'Слева'], ['center', 'По центру']] },
       { key: 'channelUrl', label: 'Канал с отзывами', kind: 'url', placeholder: 'https://t.me/oranereviews', help: 'Под отзывами появится кнопка «Все отзывы в Telegram»' },
       { key: 'channelCta', label: 'Текст кнопки канала', kind: 'text', placeholder: 'Все отзывы в Telegram' }],
     itemName: 'Отзыв', addLabel: 'Добавить карточку вручную',
@@ -125,6 +126,35 @@ export const BLOCKS: Record<BlockType, BlockDef> = {
     newItem: () => ({ image: '', caption: '' }),
     summary: d => count(list(d).length, 'фото', 'фото', 'фото'),
   },
+  profile: {
+    type: 'profile', name: 'Кто я', icon: '☺', description: 'Карточки: имя, цифры, счётчик до дембеля, рассказ, путь, соцсети и большое фото.',
+    fields: [title('Заголовок над блоком'), { key: 'name', label: 'Имя', kind: 'text' }, { key: 'role', label: 'Деятельность', kind: 'text' },
+      { key: 'dembelDate', label: 'Дата дембеля', kind: 'text', placeholder: '2027-04-24', help: 'Формат ГГГГ-ММ-ДД. На сайте сам считается остаток дней. Пусто — счётчика нет.' },
+      { key: 'dembelLabel', label: 'Подпись счётчика', kind: 'text', placeholder: 'до дембеля' },
+      text('Рассказ о себе'),
+      { key: 'pathTitle', label: 'Заголовок пути', kind: 'text', placeholder: 'Мой путь' },
+      { key: 'path', label: 'Мой путь — каждый шаг с новой строки', kind: 'textarea', wide: true, placeholder: 'НАЧАЛО | Нулевая точка | Обычный парень из Челябинска…', help: 'Формат строки: метка | заголовок | описание. Можно и короче: «метка | описание» или просто текст.' },
+      { key: 'image', label: 'Фото (лучше вертикальное)', kind: 'image', wide: true },
+      { key: 'proof', label: 'Скрин результатов (статистика)', kind: 'image', wide: true, help: 'Показывается карточкой под рассказом. Пусто — не показывать.' },
+      { key: 'proofCaption', label: 'Подпись к скрину', kind: 'text', wide: true },
+      { key: 'telegram', label: 'Telegram', kind: 'text', placeholder: '@username или ссылка' }, { key: 'instagram', label: 'Instagram', kind: 'text', placeholder: '@username' },
+      { key: 'youtube', label: 'YouTube', kind: 'text', placeholder: '@channel или ссылка' }, { key: 'vk', label: 'ВКонтакте', kind: 'text', placeholder: 'vk.com/…' }],
+    itemName: 'Цифра', addLabel: 'Добавить цифру',
+    itemFields: [{ key: 'value', label: 'Значение', kind: 'text', placeholder: '5.1 млн ₽' }, { key: 'label', label: 'Подпись', kind: 'text', placeholder: 'с блога' }],
+    newItem: () => ({ value: '0', label: 'подпись' }),
+    summary: d => [str(d, 'name'), list(d).map(i => str(i, 'value')).slice(0, 2).join(' · ')].filter(Boolean).join(' — '),
+  },
+  showcase: {
+    type: 'showcase', name: 'Видео БНМ', icon: '▶', description: 'Большое видео (можно загрузить файл), логотип, описание и кнопки.',
+    fields: [eyebrow, title(),
+      { key: 'video', label: 'Видео', kind: 'video', wide: true, help: 'Загрузи файл (MP4 до 50 МБ) или вставь ссылку: YouTube, RuTube, VK Видео, прямая ссылка на .mp4.' },
+      { key: 'poster', label: 'Обложка видео (кадр до запуска)', kind: 'image', wide: true, help: 'Необязательно. Без обложки показывается первый кадр.' },
+      { key: 'logo', label: 'Логотип', kind: 'image', wide: true },
+      { key: 'name', label: 'Название рядом с логотипом', kind: 'text' },
+      text('Краткое описание'),
+      ...cta, { key: 'cta2', label: 'Вторая кнопка', kind: 'text', help: 'Пусто = кнопки нет' }, { key: 'cta2Link', label: 'Куда ведёт вторая кнопка', kind: 'url', placeholder: '#voices', help: LINK_HELP }],
+    summary: d => str(d, 'video') ? (/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(str(d, 'video')) ? 'видео: файл ✓' : 'видео: ссылка ✓') : 'видео не добавлено',
+  },
   contacts: {
     type: 'contacts', name: 'Контакты', icon: '✉', description: 'Финальный блок со ссылками на соцсети и почту.',
     fields: [eyebrow, title(), text(), { key: 'button', label: 'Текст кнопки письма', kind: 'text' },
@@ -151,6 +181,8 @@ export const PRESETS: Preset[] = [
     data: () => ({ words: 'Личный бренд, Медийность, Контент, Свобода, ORANE' }) },
 
   // О себе
+  { id: 'profile', category: 'О себе', type: 'profile', name: 'Кто я — карточки', nav: 'Обо мне', description: 'Имя, цифры, счётчик до дембеля, путь, соцсети и фото.',
+    data: () => profileData() },
   { id: 'about', category: 'О себе', type: 'about', name: 'Обо мне', nav: 'Обо мне', description: 'Рассказ о себе с фото.',
     data: () => ({ title: 'Я — *Олег Орейн*,\nи вот моя история.', text: T, linkText: 'Познакомиться ближе', linkHref: '#contacts', imageSide: 'right', image: '/oleg-pool.jpg' }) },
   { id: 'timeline', category: 'О себе', type: 'timeline', name: 'Путь по шагам', nav: 'Путь', description: 'Этапы от старта до цели.',
@@ -163,6 +195,8 @@ export const PRESETS: Preset[] = [
     data: () => ({ eyebrow: 'МАНИФЕСТ', title: 'Свобода —\nэто *навык.*', text: T, align: 'center' }) },
 
   // Продукт
+  { id: 'showcase', category: 'Продукт', type: 'showcase', name: 'Видео БНМ', nav: 'БНМ', description: 'Видео на всю ширину + логотип, описание и кнопки.',
+    data: () => showcaseData() },
   { id: 'bnm', category: 'Продукт', type: 'media', name: 'Блог на миллион', nav: 'БНМ', description: 'Видео + карта системы в Miro + кнопка.',
     data: () => ({ eyebrow: 'БНМ / СИСТЕМА', title: 'Блог\n*на миллион.*', text: 'Посмотри видео и изучи карту системы — всё по шагам.', cover: '/bnm-cover.jpg', videoUrl: '', miroUrl: '', showVideo: true, showMiro: true, cta: 'Хочу в БНМ', ctaLink: '#contacts' }) },
   { id: 'video', category: 'Продукт', type: 'media', name: 'Только видео', description: 'Один плеер: YouTube, RuTube, VK или mp4.',
@@ -180,13 +214,13 @@ export const PRESETS: Preset[] = [
 
   // Доверие
   { id: 'tgreviews', category: 'Доверие', type: 'testimonials', name: 'Отзывы из Telegram', nav: 'Отзывы', description: 'Посты канала целиком: фото, скрины статистики.',
-    data: () => ({ title: 'Отзывы\n*учеников.*', text: 'Реальные результаты — прямо из канала с отзывами.', channelUrl: 'https://t.me/oranereviews', channelCta: 'Все отзывы в Telegram', items: [] }) },
+    data: () => ({ eyebrow: 'ШАГ 2 · РЕЗУЛЬТАТЫ', title: 'Посмотри, что\n*говорят другие*', text: 'Реальные результаты учеников — прямо из Telegram-канала.', align: 'center', channelUrl: 'https://t.me/oranereviews', channelCta: 'Все отзывы в Telegram', items: [] }) },
   { id: 'testimonials', category: 'Доверие', type: 'testimonials', name: 'Отзывы', nav: 'Отзывы', description: '3 карточки: текст, имя, результат.',
     data: () => ({ title: 'Отзывы\n*учеников.*', text: 'Что говорят те, кто прошёл путь вместе со мной.', items: items([1, 2, 3].map(() => ({ name: 'Имя ученика', result: 'Результат / ниша', text: 'Текст отзыва.', image: '' }))) }) },
   { id: 'screens', category: 'Доверие', type: 'testimonials', name: 'Отзывы-скриншоты', description: 'Для скринов из переписок и сторис.',
     data: () => ({ title: 'Скрины\n*от учеников.*', text: 'Без редактуры — как прислали.', items: items([1, 2, 3].map(() => ({ name: 'Имя', result: '', text: '', image: '' }))) }) },
   { id: 'gallery', category: 'Доверие', type: 'gallery', name: 'Галерея', description: 'Сетка фотографий с подписями.',
-    data: () => ({ title: 'Жизнь\n*в кадре.*', text: '', items: items([{ image: '/oleg-hero.jpg', caption: 'Подпись' }, { image: '/oleg-pool.jpg', caption: 'Подпись' }, { image: '', caption: '' }]) }) },
+    data: () => galleryData() },
 
   // Действие
   { id: 'cta-gold', category: 'Действие', type: 'cta', name: 'Призыв — золотой', description: 'Яркая полоса с кнопкой.',

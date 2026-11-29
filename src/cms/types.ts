@@ -4,11 +4,13 @@ export type BlockData = { [key: string]: FieldValue | ItemData[] | undefined };
 
 export type BlockType =
   | 'hero' | 'marquee' | 'about' | 'timeline' | 'stats' | 'media' | 'testimonials'
-  | 'faq' | 'pricing' | 'imageText' | 'text' | 'cta' | 'gallery' | 'contacts';
+  | 'faq' | 'pricing' | 'imageText' | 'text' | 'cta' | 'gallery' | 'contacts'
+  | 'profile' | 'showcase';
 
 /** label — своё название блока в панели, nav — пункт меню в шапке сайта (пусто = не показывать). */
 export type Block = { id: string; type: BlockType; hidden?: boolean; label?: string; nav?: string; data: BlockData };
-export type Page = { version: 5; blocks: Block[] };
+export type Page = { version: number; blocks: Block[] };
+export const PAGE_VERSION = 6;
 
 export const uid = (prefix = 'b') => prefix + Math.random().toString(36).slice(2, 9);
 
@@ -35,7 +37,7 @@ export function videoEmbed(url: string): { type: 'iframe' | 'video'; src: string
   if (rt) return { type: 'iframe', src: `https://rutube.ru/play/embed/${rt[1]}`, source: 'RuTube' };
   const vk = u.match(/(?:vk\.com|vkvideo\.ru|vk\.ru).*?video(-?\d+)_(\d+)/);
   if (vk) return { type: 'iframe', src: `https://vk.com/video_ext.php?oid=${vk[1]}&id=${vk[2]}&hd=2`, source: 'VK Видео' };
-  if (/\.(mp4|webm|mov)(\?|#|$)/i.test(u)) return { type: 'video', src: u, source: 'видеофайл' };
+  if (/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u)) return { type: 'video', src: asset(u), source: u.startsWith('/') ? 'файл сайта' : 'загруженный файл' };
   if (/^https:\/\//.test(u)) return { type: 'iframe', src: u, source: 'встраиваемая ссылка' };
   return null;
 }

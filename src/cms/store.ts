@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Page, isAdminPath } from './types';
-import { defaultPage, migrateV4 } from './defaultPage';
+import { defaultPage, migrateV4, toV6 } from './defaultPage';
 import { supabase } from '../lib/supabase';
 
 /**
@@ -33,7 +33,7 @@ function upgrade(page: Page): Page {
     const items = Array.isArray(voices.data.items) ? voices.data.items : [];
     voices.data.items = items.filter(i => i.name !== 'Имя ученика');
   }
-  return { version: 5, blocks: p.blocks };
+  return toV6({ version: p.version || 5, blocks: p.blocks });
 }
 
 function readCache(): Page | null {
@@ -156,10 +156,12 @@ export function usePage() {
     // Вернулись на вкладку (например, на телефоне) — подтянуть свежую версию из базы.
     const onVisible = () => { if (document.visibilityState === 'visible' && !hasUnsaved() && !isAdminPath()) void loadFromDB(); };
     const onUnload = (e: BeforeUnloadEvent) => { if (hasUnsaved()) { e.preventDefault(); e.returnValue = ''; } };
+    // Посетитель держит сайт открытым — раз в минуту проверяем, не опубликовал ли Олег что-то новое.
+    const poll = setInterval(() => { if (document.visibilityState === 'visible' && !hasUnsaved() && !isAdminPath()) void loadFromDB(); }, 60000);
     addEventListener('storage', onStorage);
     document.addEventListener('visibilitychange', onVisible);
     addEventListener('beforeunload', onUnload);
-    return () => { removeEventListener('storage', onStorage); document.removeEventListener('visibilitychange', onVisible); removeEventListener('beforeunload', onUnload); };
+    return () => { clearInterval(poll); removeEventListener('storage', onStorage); document.removeEventListener('visibilitychange', onVisible); removeEventListener('beforeunload', onUnload); };
   }, []);
   return { ...s, setPage, retrySave, reload: loadFromDB };
 }
