@@ -266,6 +266,9 @@ type History = { past: Page[]; future: Page[]; lastKey: string; lastAt: number }
 
 export function Admin({ store, userEmail, onLogout }: { store: ReturnType<typeof usePage>; userEmail?: string; onLogout?: () => void }) {
   const { page, setPage } = store;
+  // При входе в админку сразу проверяем, что посетители вообще видят страницу из базы.
+  const checkedOnce = useRef(false);
+  useEffect(() => { if (store.ready && !store.loadError && !store.fromCache && !checkedOnce.current) { checkedOnce.current = true; store.recheckPublic(false); } }, [store.ready, store.loadError, store.fromCache]);
   const [selected, setSelected] = useState<string>(page.blocks[0]?.id || '');
   const [gallery, setGallery] = useState(false);
   const [preview, setPreview] = useState(() => innerWidth > 1280);
@@ -353,6 +356,8 @@ export function Admin({ store, userEmail, onLogout }: { store: ReturnType<typeof
         <button className="cms-icon-btn" title="Повторить (Ctrl+Shift+Z)" disabled={!hist.current.future.length} onClick={redo}><Redo2 size={17} /></button>
         <span className={`cms-saved is-${store.save}`} title={store.saveError || undefined}><Check size={14} />{savedLabel}</span>
         {store.save === 'error' && <button className="cms-btn small" onClick={store.retrySave}>Повторить</button>}
+        {(store.save === 'saved' || store.save === 'idle') && store.publicCheck === 'ok' && <span className="cms-saved is-saved" title="Проверено как обычный посетитель, без входа">Видно всем</span>}
+        {(store.save === 'saved' || store.save === 'idle') && store.publicCheck === 'checking' && <span className="cms-saved is-saving">Проверяю, видно ли всем…</span>}
       </div>
       <div className="cms-row">
         <button className="cms-btn ghost hide-sm" onClick={() => setPreview(!preview)}>{preview ? <PanelRightClose size={15} /> : <PanelRightOpen size={15} />}Предпросмотр</button>
@@ -399,6 +404,7 @@ export function Admin({ store, userEmail, onLogout }: { store: ReturnType<typeof
     <main className="cms-main">
       {current ? <BlockEditor key={current.id} block={current} onChange={updateBlock} onDelete={() => remove(current.id)} onDuplicate={() => duplicate(current.id)} />
         : <div className="cms-empty big"><p>Выбери блок слева или добавь новый.</p><button className="cms-btn" onClick={() => setGallery(true)}><Plus size={15} />Добавить блок</button></div>}
+      {(store.save === 'saved' || store.save === 'idle') && store.publicCheck && store.publicCheck !== 'ok' && store.publicCheck !== 'checking' && <div className="cms-banner">{store.publicCheck} <button className="cms-btn small" onClick={() => store.recheckPublic()}>Проверить ещё раз</button></div>}
       {store.save === 'error' && <div className="cms-banner">Изменения не дошли до сайта: {store.saveError}. Они не потеряны — нажми «Повторить» вверху.</div>}
       <p className="cms-note">Правки публикуются на сайт автоматически через секунду после того, как перестал печатать (смотри статус вверху). На других устройствах обнови страницу.</p>
     </main>

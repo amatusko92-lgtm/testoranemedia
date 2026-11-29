@@ -41,7 +41,7 @@ export function migrateV4(old: Record<string, any>): Page {
     if (old.testimonials) get('voices').data.items = conv(old.testimonials, x => ({ name: x.title, result: x.meta || '', text: x.text, image: x.image || '' }));
     if (old.contacts) Object.assign(get('contacts').data, { title: old.contacts.title, text: old.contacts.text, email: old.contacts.email, telegram: old.contacts.telegram, instagram: old.contacts.instagram });
   } catch { /* битые данные — остаёмся на стандартной странице */ }
-  return toV8(toV7(toV6(page)));
+  return toV9(toV8(toV7(toV6(page))));
 }
 
 /* ================= версия 6: «Кто я» → видео БНМ → отзывы ================= */
@@ -135,7 +135,7 @@ export function toV6(page: Page): Page {
 
 /** Стартовая страница: «Кто я» → бегущая строка → видео БНМ → отзывы → контакты. */
 export function defaultPage(): Page {
-  const p = toV8(toV7(toV6(legacyPage())));
+  const p = toV9(toV8(toV7(toV6(legacyPage()))));
   return { version: PAGE_VERSION, blocks: p.blocks.filter(b => !b.hidden) };
 }
 
@@ -221,4 +221,48 @@ export function toV8(page: Page): Page {
     if (!str(b.data, 'text') || /telegram|канал/i.test(str(b.data, 'text'))) b.data.text = 'Реальные результаты участников — их словами и со скринами статистики.';
   }
   return { version: 8, blocks };
+}
+
+/* ================= версия 9: отзывы nettle и vivesy ================= */
+
+export function nettleReview(): ItemData {
+  return {
+    id: uid(), name: 'nettle', avatar: '/reviews/nettle-avatar.jpg', niche: 'YouTube · кураторство в БНМ', date: 'май → ноябрь 2026',
+    result: 'Ноутбук и iPhone 18 Pro — за одну осень',
+    stats: '71,7 тыс. | просмотров за 28 дней\n+290 | подписчиков за месяц\n64 тыс. | просмотров на ролике',
+    quote: 'Подняли канал до рекламодателей — теперь работаю за достойную оплату.',
+    text: [
+      'Купил себе за осень ноут для работы, а сегодня забрал 18 Pro. Вообще кайф: работа идёт полным ходом, и новых знакомств очень много.',
+      'В мае залетел в «Блог на миллион», поработал на кураторстве. Мне подняли канал до уровня рекламодателей, я получил полные знания о том, как грамотно ставить себе цену, — и теперь работаю за достойную оплату.',
+    ].join('\n\n'),
+    image: '/reviews/nettle-2.jpg', image2: '/reviews/nettle-1.jpg', image3: '',
+  };
+}
+
+export function vivesyReview(): ItemData {
+  return {
+    id: uid(), name: 'vivesy', avatar: '/reviews/vivesy-avatar.jpg', niche: 'YouTube + TikTok · Orane Media', date: 'сентябрь 2026',
+    result: '58,6 тыс. просмотров на YouTube и 48,7 тыс. в TikTok',
+    stats: '58,6 тыс. | просмотров YouTube за 28 дней\n48,7 тыс. | просмотров TikTok за 7 дней (+256%)\n1 065 | подписчиков на YouTube',
+    quote: 'Гайды, чат на 100+ человек и мини-подкасты — либо закрепили базу, либо дали новое.',
+    text: [
+      'Хочу оставить отзыв об Orane Media. С прошлого отзыва у меня выросли аудитория и просмотры на YouTube, я начал активно вести TikTok — и в целом дела стали заметно лучше.',
+      'Конкретно Orane Media помог мне гайдами (всеми, но больше всего — гайдом на 100к), в которых есть база обо всём; чатом на 100+ человек, где всегда помогут с любым вопросом; и мини-подкастами и голосовыми — они либо закрепили базу у меня в голове, либо дали новую информацию.',
+    ].join('\n\n'),
+    image: '/reviews/vivesy-1.jpg', image2: '/reviews/vivesy-2.jpg', image3: '',
+  };
+}
+
+export function toV9(page: Page): Page {
+  if ((page.version || 0) >= 9) return page;
+  const blocks: Block[] = JSON.parse(JSON.stringify(page.blocks));
+  for (const b of blocks) {
+    if (b.type !== 'testimonials') continue;
+    const its = list(b.data);
+    const has = (n: string) => its.some(i => str(i, 'name').toLowerCase() === n);
+    if (!has('nettle')) its.push(nettleReview());
+    if (!has('vivesy')) its.push(vivesyReview());
+    b.data = { ...b.data, items: its };
+  }
+  return { version: 9, blocks };
 }

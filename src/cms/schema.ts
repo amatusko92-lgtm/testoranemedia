@@ -1,5 +1,5 @@
 import { Block, BlockData, BlockType, items, list, str, uid } from './types';
-import { galleryData, profileData, showcaseData, storyData, xeldorReview } from './defaultPage';
+import { galleryData, profileData, showcaseData, storyData, xeldorReview, nettleReview, vivesyReview } from './defaultPage';
 
 export type FieldKind = 'text' | 'textarea' | 'image' | 'video' | 'url' | 'toggle' | 'select';
 export type FieldDef = { key: string; label: string; kind: FieldKind; placeholder?: string; help?: string; options?: [string, string][]; wide?: boolean };
@@ -240,7 +240,7 @@ export const PRESETS: Preset[] = [
 
   // Доверие
   { id: 'reviews', category: 'Доверие', type: 'testimonials', name: 'Отзывы — карточки', nav: 'Отзывы', description: 'Аватар, результат золотом, цифры, цитата, текст и скрины.',
-    data: () => ({ eyebrow: 'ШАГ 2 · РЕЗУЛЬТАТЫ', title: 'Посмотри, что\n*говорят другие*', text: 'Реальные результаты участников — их словами и со скринами статистики.', align: 'center', items: [xeldorReview()] }) },
+    data: () => ({ eyebrow: 'ШАГ 2 · РЕЗУЛЬТАТЫ', title: 'Посмотри, что\n*говорят другие*', text: 'Реальные результаты участников — их словами и со скринами статистики.', align: 'center', items: [xeldorReview(), nettleReview(), vivesyReview()] }) },
   { id: 'screens', category: 'Доверие', type: 'testimonials', name: 'Отзывы-скриншоты', description: 'Для скринов из переписок и сторис.',
     data: () => ({ title: 'Скрины\n*от учеников.*', text: 'Без редактуры — как прислали.', items: items([1, 2, 3].map(() => ({ name: 'Имя', result: '', text: '', image: '' }))) }) },
   { id: 'gallery', category: 'Доверие', type: 'gallery', name: 'Галерея', description: 'Сетка фотографий с подписями.',

@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Page, isAdminPath } from './types';
-import { defaultPage, migrateV4, toV6, toV7, toV8 } from './defaultPage';
-import { supabase } from '../lib/supabase';
+import { defaultPage, migrateV4, toV6, toV7, toV8, toV9 } from './defaultPage';
+import { publicClient, supabase } from '../lib/supabase';
 
 /**
  * Хранилище страницы.
@@ -33,7 +33,7 @@ function upgrade(page: Page): Page {
     const items = Array.isArray(voices.data.items) ? voices.data.items : [];
     voices.data.items = items.filter(i => i.name !== 'Имя ученика');
   }
-  return toV8(toV7(toV6({ version: p.version || 5, blocks: p.blocks })));
+  return toV9(toV8(toV7(toV6({ version: p.version || 5, blocks: p.blocks }))));
 }
 
 function readCache(): Page | null {
@@ -68,12 +68,14 @@ type State = {
   save: SaveStatus;
   saveError: string;
   savedAt: number | null;
+  /** Что видят посетители после сохранения: ok — то же, что в админке; иначе текст проблемы. */
+  publicCheck: '' | 'checking' | 'ok' | string;
 };
 
 const cached = readCache();
 /** Был ли кэш при открытии страницы (тогда сайт можно показать сразу). */
 export const HAD_CACHE = !!cached;
-let state: State = { page: cached || defaultPage(), ready: !supabase, loadError: '', fromCache: !!cached, save: 'idle', saveError: '', savedAt: null };
+let state: State = { page: cached || defaultPage(), ready: !supabase, loadError: '', fromCache: !!cached, save: 'idle', saveError: '', savedAt: null, publicCheck: '' };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<State>) => { state = { ...state, ...patch }; listeners.forEach(l => l()); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
@@ -121,6 +123,7 @@ async function flush() {
     if (error) throw new Error(error.message);
     if (!data || data.length === 0) throw new Error('База не приняла изменения — проверь, что твой пользователь есть в admin_users.');
     set({ save: queued ? 'pending' : 'saved', savedAt: Date.now() });
+    if (!queued) void checkPublic(page);
   } catch (e) {
     // Не теряем правки: при ошибке поставим эту версию обратно в очередь (если новее нет).
     if (!queued) queued = page;
@@ -130,6 +133,28 @@ async function flush() {
     if (queued && state.save !== 'error') void flush();
   }
 }
+
+/* ---------- проверка: видят ли правки посетители (без входа) ---------- */
+
+let checkSeq = 0;
+async function checkPublic(page: Page, strict = true) {
+  if (!publicClient) return;
+  const seq = ++checkSeq;
+  set({ publicCheck: 'checking' });
+  try {
+    const { data, error } = await (publicClient as any).from('site_sections').select('content').eq('id', SECTION_ID).maybeSingle();
+    if (seq !== checkSeq) return;
+    if (error) throw new Error(error.message);
+    if (!data || !isPage(data.content)) {
+      set({ publicCheck: 'Посетители не видят страницу из базы: либо страница ещё ни разу не сохранялась, либо правило доступа (RLS) не разрешает публичное чтение таблицы site_sections. Выполни SQL из инструкции — после этого правки появятся у всех.' });
+    } else if (strict && JSON.stringify(data.content) !== JSON.stringify(page)) {
+      set({ publicCheck: 'Посетители пока видят старую версию страницы. Обнови проверку через минуту; если не пройдёт — выполни SQL из инструкции.' });
+    } else set({ publicCheck: 'ok' });
+  } catch (e) {
+    if (seq === checkSeq) set({ publicCheck: 'Не удалось проверить публичную версию: ' + ((e as Error).message || 'ошибка сети') });
+  }
+}
+export function recheckPublic(strict = true) { void checkPublic(state.page, strict); }
 
 export function retrySave() { if (queued) void flush(); }
 
@@ -163,7 +188,7 @@ export function usePage() {
     addEventListener('beforeunload', onUnload);
     return () => { clearInterval(poll); removeEventListener('storage', onStorage); document.removeEventListener('visibilitychange', onVisible); removeEventListener('beforeunload', onUnload); };
   }, []);
-  return { ...s, setPage, retrySave, reload: loadFromDB };
+  return { ...s, setPage, retrySave, recheckPublic, reload: loadFromDB };
 }
 
 /** Для первого показа сайта: ждём базу не дольше этого времени, потом показываем то, что есть. */

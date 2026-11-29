@@ -330,3 +330,24 @@ html,body,#root{background:#0d0d0d;color:#f1f0ed}main,.hero,.section,.dark-secti
   .rv-date{margin-left:0}
   .rv-shot:nth-child(n){transform:none}
 }
+
+/* ===== v9: все кнопки — один тип, скруглённые (pill) ===== */
+.button,.sc-ghost,.text-link,.nav-cta,.rv-more,.pf-socials a{border-radius:999px!important}
+.button,.sc-ghost,.text-link{display:inline-flex;align-items:center;justify-content:center;gap:.7rem;min-height:48px;padding:.85rem 1.45rem;border:1px solid #c9a456;font:600 .74rem Manrope,Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase;line-height:1;transition:background .25s,color .25s,border-color .25s,transform .25s,box-shadow .25s}
+.button{background:#c9a456;color:#121110}
+.button:hover{background:#e0bd6c;border-color:#e0bd6c;color:#121110;transform:translateY(-2px);box-shadow:0 10px 30px rgba(201,164,86,.25)}
+.button.light{background:transparent;color:#f1f0ed;border-color:#c9a456}
+.button.light:hover{background:#c9a456;color:#121110}
+.sc-ghost,.text-link{background:transparent;color:#f1f0ed;border-color:rgba(241,240,237,.22)}
+.sc-ghost:hover,.text-link:hover{border-color:#c9a456;color:#c9a456;transform:translateY(-2px)}
+.nav-cta{border:1px solid #c9a456!important;padding:.6rem 1.05rem!important;color:#c9a456;transition:background .25s,color .25s}
+.nav-cta:hover{background:#c9a456;color:#121110}
+.rv-more{border:1px solid rgba(201,164,86,.4);padding:.55rem 1rem!important;font-size:.78rem;letter-spacing:.04em}
+.rv-more:hover{background:rgba(201,164,86,.12);border-color:#c9a456}
+.cms-cta.tone-gold .button{background:#121110;color:#c9a456;border-color:#121110}
+.cms-cta.tone-gold .button:hover{background:#1f1d1a;color:#e0bd6c;border-color:#1f1d1a}
+.pricing .price-card.featured .text-link{color:#121110;border-color:#121110}
+.auth-card,.auth-error{border-radius:20px}
+.auth-card .button{width:100%;cursor:pointer}
+.auth-card input{border-radius:12px}
+@media(max-width:800px){.sc-actions .button,.sc-actions .sc-ghost{width:100%}}
