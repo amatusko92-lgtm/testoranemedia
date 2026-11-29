@@ -144,7 +144,10 @@ async function checkPublic(page: Page, strict = true) {
   try {
     const { data, error } = await (publicClient as any).from('site_sections').select('content').eq('id', SECTION_ID).maybeSingle();
     if (seq !== checkSeq) return;
-    if (error) throw new Error(error.message);
+    if (error) {
+      if (/admin_users|permission denied/i.test(error.message)) throw new Error(error.message + ' — посетителям закрыт доступ к базе. Выполни в Supabase файл supabase-fix-public.sql из архива');
+      throw new Error(error.message);
+    }
     if (!data || !isPage(data.content)) {
       set({ publicCheck: 'Посетители не видят страницу из базы: либо страница ещё ни разу не сохранялась, либо правило доступа (RLS) не разрешает публичное чтение таблицы site_sections. Выполни SQL из инструкции — после этого правки появятся у всех.' });
     } else if (strict && JSON.stringify(data.content) !== JSON.stringify(page)) {

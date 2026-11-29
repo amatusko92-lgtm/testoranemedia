@@ -49,7 +49,10 @@ function Hero({ d }: { d: BlockData }) {
 function Marquee({ d }: { d: BlockData }) {
   const words = str(d, 'words').split(',').map(w => w.trim()).filter(Boolean);
   const phrase = <>{words.map((w, i) => <React.Fragment key={i}>{w.toUpperCase()} <i>·</i> </React.Fragment>)}</>;
-  return <div className="marquee"><div className="marquee-track"><div className="marquee-loop"><span>{phrase}</span><span aria-hidden="true">{phrase}</span></div></div></div>;
+  // Две одинаковые половины, каждая шире экрана: лента едет справа налево и бесшовно повторяется.
+  const half = (k: string, hidden?: boolean) => <div className="mq-half" key={k} aria-hidden={hidden || undefined}>{Array.from({ length: 6 }, (_, i) => <span key={i}>{phrase}</span>)}</div>;
+  const chars = words.join(' · ').length + 3;
+  return <div className="marquee"><div className="mq-track" style={{ animationDuration: `${Math.max(20, chars * 6 * 0.1)}s` }}>{half('a')}{half('b', true)}</div></div>;
 }
 
 function About({ d }: { d: BlockData }) {
