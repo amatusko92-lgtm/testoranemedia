@@ -4,8 +4,9 @@ import './styles.css';
 import { HAD_CACHE, usePage, useFirstPaintGate } from './cms/store';
 import { Site } from './site/Site';
 import { AdminGate } from './admin/AdminGate';
+import { isAdminPath } from './cms/types';
 
-const isAdmin = location.pathname.startsWith('/admin');
+const isAdmin = isAdminPath();
 
 function App() {
   const store = usePage();

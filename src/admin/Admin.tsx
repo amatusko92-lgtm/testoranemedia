@@ -3,7 +3,7 @@ import {
   Check, ChevronDown, ChevronUp, Copy, Download, ExternalLink, Eye, EyeOff, GripVertical, LogOut, Monitor,
   PanelRightClose, PanelRightOpen, Plus, Redo2, RotateCcw, Search, Smartphone, Trash2, Undo2, Upload, X,
 } from 'lucide-react';
-import { Block, BlockData, FieldValue, ItemData, Page, cloneBlock, list, miroEmbed, str, tgPostId, uid, videoEmbed } from '../cms/types';
+import { Block, BlockData, FieldValue, ItemData, Page, cloneBlock, list, miroEmbed, str, tgPostId, uid, videoEmbed, asset, BASE } from '../cms/types';
 import { BLOCKS, CATEGORIES, FieldDef, PRESETS, Preset, blockFromPreset } from '../cms/schema';
 import { defaultPage } from '../cms/defaultPage';
 import { parsePage, usePage } from '../cms/store';
@@ -32,7 +32,7 @@ function ImageInput({ value, onChange }: { value: string; onChange: (v: string) 
     setBusy(false);
   };
   return <div className="cms-image">
-    <div className="cms-image-preview">{value ? <img src={value} alt="" /> : <span>Нет фото</span>}</div>
+    <div className="cms-image-preview">{value ? <img src={asset(value)} alt="" /> : <span>Нет фото</span>}</div>
     <div className="cms-image-side">
       <input className="cms-input" value={value} placeholder="https://… или /файл.jpg" onChange={e => onChange(e.target.value)} />
       <div className="cms-row">
@@ -89,7 +89,7 @@ function ItemsEditor({ block, onChange }: { block: Block; onChange: (items: Item
     {arr.map((x, i) => <div key={x.id} className={`cms-item${open === x.id ? ' open' : ''}${x.hidden ? ' is-hidden' : ''}`}>
       <div className="cms-item-head" onClick={() => setOpen(open === x.id ? null : x.id)}>
         <span className="cms-item-no">{String(i + 1).padStart(2, '0')}</span>
-        {str(x, 'image') && <img className="cms-item-thumb" src={str(x, 'image')} alt="" />}
+        {str(x, 'image') && <img className="cms-item-thumb" src={asset(str(x, 'image'))} alt="" />}
         <div className="cms-item-title"><b>{title(x)}</b><small>{sub(x)}</small></div>
         <div className="cms-icons" onClick={e => e.stopPropagation()}>
           <button title="Выше" disabled={i === 0} onClick={() => move(i, -1)}><ChevronUp size={15} /></button>
@@ -288,7 +288,7 @@ export function Admin({ store, userEmail, onLogout }: { store: ReturnType<typeof
   return <div className={`cms${preview ? ' with-preview' : ''}`}>
     {/* ---------- верхняя панель ---------- */}
     <header className="cms-top">
-      <a className="cms-logo" href="/">ORANE<span>©</span><small>CMS</small></a>
+      <a className="cms-logo" href={BASE}>ORANE<span>©</span><small>CMS</small></a>
       <div className="cms-row">
         <button className="cms-icon-btn" title="Отменить (Ctrl+Z)" disabled={!hist.current.past.length} onClick={undo}><Undo2 size={17} /></button>
         <button className="cms-icon-btn" title="Повторить (Ctrl+Shift+Z)" disabled={!hist.current.future.length} onClick={redo}><Redo2 size={17} /></button>
@@ -297,7 +297,7 @@ export function Admin({ store, userEmail, onLogout }: { store: ReturnType<typeof
       </div>
       <div className="cms-row">
         <button className="cms-btn ghost hide-sm" onClick={() => setPreview(!preview)}>{preview ? <PanelRightClose size={15} /> : <PanelRightOpen size={15} />}Предпросмотр</button>
-        <a className="cms-btn" href="/" target="_blank" rel="noreferrer"><ExternalLink size={15} />Открыть сайт</a>
+        <a className="cms-btn" href={BASE} target="_blank" rel="noreferrer"><ExternalLink size={15} />Открыть сайт</a>
         {onLogout && <button className="cms-icon-btn" title={`Выйти${userEmail ? ` (${userEmail})` : ''}`} onClick={onLogout}><LogOut size={16} /></button>}
       </div>
     </header>
@@ -353,7 +353,7 @@ export function Admin({ store, userEmail, onLogout }: { store: ReturnType<typeof
           <button className={device === 'mobile' ? 'on' : ''} onClick={() => setDevice('mobile')}><Smartphone size={14} /></button>
         </div>
       </div>
-      <div className={`cms-preview-stage ${device}`}><iframe ref={frame} src="/" title="Предпросмотр сайта" onLoad={() => selected && setTimeout(() => scrollPreview(selected), 300)} /></div>
+      <div className={`cms-preview-stage ${device}`}><iframe ref={frame} src={BASE} title="Предпросмотр сайта" onLoad={() => selected && setTimeout(() => scrollPreview(selected), 300)} /></div>
     </section>}
 
     {gallery && <PresetGallery onPick={addPreset} onClose={() => setGallery(false)} />}

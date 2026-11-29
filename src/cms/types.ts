@@ -51,3 +51,15 @@ export function tgPostId(url: string): string | null {
   const m = url.trim().match(/(?:t\.me|telegram\.me)\/(?:s\/)?([A-Za-z0-9_]{4,})\/(\d+)/);
   return m && m[1] !== 'c' ? `${m[1]}/${m[2]}` : null;
 }
+
+/* ---------- Пути с учётом base (GitHub Pages: /имя-репозитория/) ---------- */
+export const BASE: string = import.meta.env.BASE_URL || '/';
+/** '/oleg-hero.jpg' → '/orane/oleg-hero.jpg' на GitHub Pages; внешние ссылки не трогает. */
+export const asset = (src: string): string =>
+  src && src.startsWith('/') && !src.startsWith('//') ? BASE + src.slice(1) : src;
+/** Открыта ли админка (/admin или /<репозиторий>/admin). */
+export const isAdminPath = (): boolean => {
+  const p = location.pathname;
+  const rest = p.startsWith(BASE) ? p.slice(BASE.length) : p.replace(/^\/+/, '');
+  return rest === 'admin' || rest.startsWith('admin/');
+};

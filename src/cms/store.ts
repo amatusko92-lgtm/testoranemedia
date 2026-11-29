@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Page } from './types';
+import { Page, isAdminPath } from './types';
 import { defaultPage, migrateV4 } from './defaultPage';
 import { supabase } from '../lib/supabase';
 
@@ -154,7 +154,7 @@ export function usePage() {
     // Предпросмотр в админке и соседние вкладки: подхватываем правки сразу из кэша.
     const onStorage = (e: StorageEvent) => { if (e.key === CACHE_KEY && e.newValue) { try { const p = JSON.parse(e.newValue); if (isPage(p)) set({ page: p }); } catch { /* ignore */ } } };
     // Вернулись на вкладку (например, на телефоне) — подтянуть свежую версию из базы.
-    const onVisible = () => { if (document.visibilityState === 'visible' && !hasUnsaved() && !location.pathname.startsWith('/admin')) void loadFromDB(); };
+    const onVisible = () => { if (document.visibilityState === 'visible' && !hasUnsaved() && !isAdminPath()) void loadFromDB(); };
     const onUnload = (e: BeforeUnloadEvent) => { if (hasUnsaved()) { e.preventDefault(); e.returnValue = ''; } };
     addEventListener('storage', onStorage);
     document.addEventListener('visibilitychange', onVisible);

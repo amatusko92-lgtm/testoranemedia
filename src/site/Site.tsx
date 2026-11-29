@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight, ChevronDown, Instagram, Link2, Mail, Menu, Send, X, Youtube } from 'lucide-react';
-import { Block, BlockData, ItemData, Page, bool, list, miroEmbed, str, tgPostId, videoEmbed } from '../cms/types';
+import { Block, BlockData, ItemData, Page, bool, list, miroEmbed, str, tgPostId, videoEmbed, asset, BASE } from '../cms/types';
 
 /* ---------- текстовые помощники ---------- */
 
@@ -43,7 +43,7 @@ function Placeholder({ title, text }: { title: string; text: string }) {
 
 function Hero({ d }: { d: BlockData }) {
   return <section className="hero"><div className="hero-copy"><p className="eyebrow">{str(d, 'eyebrow')}</p><h1>{rich(str(d, 'title'))}</h1><p className="lead">{str(d, 'description')}</p><Btn text={str(d, 'cta')} href={str(d, 'ctaLink')} /></div>
-    <div className="hero-visual">{str(d, 'image') && <img src={str(d, 'image')} alt="" />}<div className="scroll">SCROLL <ArrowDownRight size={18} /></div></div></section>;
+    <div className="hero-visual">{str(d, 'image') && <img src={asset(str(d, 'image'))} alt="" />}<div className="scroll">SCROLL <ArrowDownRight size={18} /></div></div></section>;
 }
 
 function Marquee({ d }: { d: BlockData }) {
@@ -56,7 +56,7 @@ function About({ d }: { d: BlockData }) {
   const left = str(d, 'imageSide') === 'left';
   return <section className="section about"><div className={`about-grid${left ? ' cms-flip' : ''}`}>
     <Reveal><h2>{rich(str(d, 'title'))}</h2><div className="body-copy">{paragraphs(str(d, 'text'))}</div>{str(d, 'linkText') && <a className="text-link" href={str(d, 'linkHref') || '#'}>{str(d, 'linkText')} <ArrowUpRight size={16} /></a>}</Reveal>
-    {str(d, 'image') && <Reveal className="about-image"><img src={str(d, 'image')} alt="" /></Reveal>}
+    {str(d, 'image') && <Reveal className="about-image"><img src={asset(str(d, 'image'))} alt="" /></Reveal>}
   </div></section>;
 }
 
@@ -86,7 +86,7 @@ function Media({ d }: { d: BlockData }) {
   const cover = str(d, 'cover');
   const intro = cover
     ? <div className="bnm-hero"><Reveal>{str(d, 'eyebrow') && <p className="eyebrow">{str(d, 'eyebrow')}</p>}<h2>{rich(str(d, 'title'))}</h2>{str(d, 'text') && <p className="bnm-hero-text">{str(d, 'text')}</p>}</Reveal>
-        <Reveal className="bnm-cover"><img src={cover} alt={firstLineOf(str(d, 'title'))} loading="lazy" /></Reveal></div>
+        <Reveal className="bnm-cover"><img src={asset(cover)} alt={firstLineOf(str(d, 'title'))} loading="lazy" /></Reveal></div>
     : <Intro d={d} />;
   return <section className="section bnm-section">{intro}
     <div className="bnm-media">{parts.map(([label, node, cls], i) => <Reveal key={label}>{parts.length > 1 && <div className="bnm-block-head"><span>0{i + 1}</span><span>{label}</span></div>}<div className={`bnm-frame${cls}`}>{node}</div></Reveal>)}</div>
@@ -119,7 +119,7 @@ function Testimonials({ d }: { d: BlockData }) {
     {tg.length > 0 && <div className="tg-grid">{tg.map(x => <Reveal key={x.id} className="tg-cell"><TelegramPost post={tgPostId(str(x, 'tgPost'))!} /></Reveal>)}</div>}
     {cards.length > 0 && <div className="testimonial-grid">{cards.map(x => <Reveal key={x.id} className="testimonial">
       <span className="quote-mark">“</span>
-      {str(x, 'image') && <img className="testimonial-shot" src={str(x, 'image')} alt={`Отзыв: ${str(x, 'name')}`} loading="lazy" />}
+      {str(x, 'image') && <img className="testimonial-shot" src={asset(str(x, 'image'))} alt={`Отзыв: ${str(x, 'name')}`} loading="lazy" />}
       {str(x, 'text') && <p>{str(x, 'text')}</p>}
       <div><strong>{str(x, 'name')}</strong>{str(x, 'result') && <small>{str(x, 'result')}</small>}</div>
     </Reveal>)}</div>}
@@ -146,7 +146,7 @@ function Pricing({ d }: { d: BlockData }) {
 
 function ImageText({ d }: { d: BlockData }) {
   const left = str(d, 'imageSide') === 'left';
-  const img = str(d, 'image') ? <img src={str(d, 'image')} alt="" /> : <Placeholder title="Фото" text="Добавь фото в панели" />;
+  const img = str(d, 'image') ? <img src={asset(str(d, 'image'))} alt="" /> : <Placeholder title="Фото" text="Добавь фото в панели" />;
   const copy = <div>{str(d, 'eyebrow') && <p className="eyebrow">{str(d, 'eyebrow')}</p>}<h2>{rich(str(d, 'title'))}</h2>{paragraphs(str(d, 'text'))}<Btn text={str(d, 'cta')} href={str(d, 'ctaLink')} /></div>;
   return <section className="section cases cms-image-text"><Reveal className={`case-feature${left ? '' : ' cms-flip'}`}>{left ? <>{img}{copy}</> : <>{copy}{img}</>}</Reveal></section>;
 }
@@ -161,7 +161,7 @@ function Cta({ d }: { d: BlockData }) {
 }
 
 function Gallery({ d }: { d: BlockData }) {
-  return <section className="section cms-gallery"><Intro d={d} /><div className="cms-gallery-grid">{shown(list(d)).filter(x => str(x, 'image')).map(x => <Reveal key={x.id} className="cms-gallery-item"><img src={str(x, 'image')} alt={str(x, 'caption')} loading="lazy" />{str(x, 'caption') && <span>{str(x, 'caption')}</span>}</Reveal>)}</div></section>;
+  return <section className="section cms-gallery"><Intro d={d} /><div className="cms-gallery-grid">{shown(list(d)).filter(x => str(x, 'image')).map(x => <Reveal key={x.id} className="cms-gallery-item"><img src={asset(str(x, 'image'))} alt={str(x, 'caption')} loading="lazy" />{str(x, 'caption') && <span>{str(x, 'caption')}</span>}</Reveal>)}</div></section>;
 }
 
 /** @username / ссылка → полноценный URL. */
@@ -220,6 +220,6 @@ export function Site({ page }: { page: Page }) {
         {contacts && <a className="nav-cta" href={`#${contacts.id}`} onClick={() => setMenu(false)}>Связаться <ArrowUpRight size={16} /></a>}</nav>
       <button className="menu" onClick={() => setMenu(!menu)} aria-label="Меню">{menu ? <X /> : <Menu />}</button></header>
     <main>{blocks.map(b => <BlockView key={b.id} block={b} />)}</main>
-    <footer><a className="logo" href="#">ORANE<span>©</span></a><span>© {new Date().getFullYear()} ORANE / Олег</span><a href="/admin">CMS ↗</a></footer>
+    <footer><a className="logo" href="#">ORANE<span>©</span></a><span>© {new Date().getFullYear()} ORANE / Олег</span><a href={BASE + 'admin'}>CMS ↗</a></footer>
   </div>;
 }
