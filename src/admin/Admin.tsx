@@ -7,7 +7,7 @@ import { Block, BlockData, FieldValue, ItemData, Page, cloneBlock, list, miroEmb
 import { BLOCKS, CATEGORIES, FieldDef, PRESETS, Preset, blockFromPreset } from '../cms/schema';
 import { defaultPage } from '../cms/defaultPage';
 import { parsePage, usePage } from '../cms/store';
-import { SUPABASE_KEY, SUPABASE_URL, supabase } from '../lib/supabase';
+import { SUPABASE_KEY, apiBase, supabase } from '../lib/supabase';
 import './admin.css';
 
 /* ================= загрузка картинок ================= */
@@ -33,7 +33,7 @@ async function uploadVideo(file: File, onProgress: (pct: number) => void): Promi
   if (!token) throw new Error('Сессия истекла — выйди и войди в CMS заново.');
   const ext = (file.name.match(/\.[a-z0-9]+$/i)?.[0] || '.mp4').toLowerCase();
   const path = `video/${crypto.randomUUID()}${ext}`;
-  const base = SUPABASE_URL.replace(/\/$/, '');
+  const base = apiBase();
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${base}/storage/v1/object/orane-media/${path}`);

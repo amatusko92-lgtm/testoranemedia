@@ -1,5 +1,5 @@
 import { Block, BlockData, BlockType, items, list, str, uid } from './types';
-import { galleryData, profileData, showcaseData, storyData, xeldorReview, nettleReview, vivesyReview } from './defaultPage';
+import { galleryData, profileData, showcaseData, storyData, xeldorReview, nettleReview, vivesyReview, grigoryReview, danyaReview, tariffsData } from './defaultPage';
 
 export type FieldKind = 'text' | 'textarea' | 'image' | 'video' | 'url' | 'toggle' | 'select';
 export type FieldDef = { key: string; label: string; kind: FieldKind; placeholder?: string; help?: string; options?: [string, string][]; wide?: boolean };
@@ -87,7 +87,10 @@ export const BLOCKS: Record<BlockType, BlockDef> = {
       { key: 'stats', label: 'Цифры — каждая с новой строки', kind: 'textarea', wide: true, placeholder: '270 тыс. | просмотров за 48 часов', help: 'Формат: значение | подпись. Пусто — без цифр.' },
       { key: 'quote', label: 'Короткая цитата (крупно)', kind: 'textarea', wide: true },
       { key: 'text', label: 'Полный текст отзыва', kind: 'textarea', wide: true, help: 'Пустая строка между абзацами. На сайте показывается начало и кнопка «Читать полностью».' },
-      { key: 'image', label: 'Скрин 1', kind: 'image', wide: true }, { key: 'image2', label: 'Скрин 2', kind: 'image', wide: true }, { key: 'image3', label: 'Скрин 3', kind: 'image', wide: true }],
+      { key: 'image', label: 'Скрин 1', kind: 'image', wide: true }, { key: 'image2', label: 'Скрин 2', kind: 'image', wide: true }, { key: 'image3', label: 'Скрин 3', kind: 'image', wide: true },
+      { key: 'image4', label: 'Скрин 4', kind: 'image', wide: true }, { key: 'image5', label: 'Скрин 5', kind: 'image', wide: true }, { key: 'image6', label: 'Скрин 6', kind: 'image', wide: true },
+      { key: 'image7', label: 'Скрин 7', kind: 'image', wide: true }, { key: 'image8', label: 'Скрин 8', kind: 'image', wide: true },
+      { key: 'shotLeft', label: 'Первый скрин — под текстом слева', kind: 'toggle', help: 'Удобно, когда второй скрин высокий (TikTok, телефон).' }],
     newItem: () => ({ name: 'Ник', niche: '', avatar: '', result: 'Результат', date: '', stats: '', quote: '', text: '', image: '', image2: '', image3: '' }),
     summary: d => list(d).length ? count(list(d).length, 'отзыв', 'отзыва', 'отзывов') : 'пусто',
   },
@@ -101,10 +104,17 @@ export const BLOCKS: Record<BlockType, BlockDef> = {
   },
   pricing: {
     type: 'pricing', name: 'Тарифы', icon: '₽', description: 'Карточки тарифов или форматов участия с ценой.',
-    fields: [title(), text('Подпись справа от заголовка')],
+    fields: [eyebrow, title(), text('Подпись под заголовком')],
     itemName: 'Тариф', addLabel: 'Добавить тариф',
-    itemFields: [{ key: 'name', label: 'Название', kind: 'text' }, { key: 'price', label: 'Цена', kind: 'text', placeholder: '9 900 ₽' }, { key: 'text', label: 'Что входит', kind: 'textarea', wide: true }, { key: 'cta', label: 'Текст кнопки', kind: 'text' }, { key: 'link', label: 'Ссылка кнопки', kind: 'url', help: LINK_HELP }, { key: 'featured', label: 'Выделить (рекомендуем)', kind: 'toggle' }],
-    newItem: () => ({ name: 'Тариф', price: '', text: '', cta: 'Выбрать', link: '#contacts', featured: false }),
+    itemFields: [{ key: 'badge', label: 'Плашка сверху', kind: 'text', placeholder: 'Ограниченный оффер', help: 'Пусто = без плашки' },
+      { key: 'name', label: 'Название', kind: 'text' }, { key: 'price', label: 'Цена', kind: 'text', placeholder: '18 900 ₽' }, { key: 'priceNote', label: 'Подпись к цене', kind: 'text', placeholder: 'навсегда' },
+      { key: 'text', label: 'Короткое описание', kind: 'textarea', wide: true },
+      { key: 'cta', label: 'Главная кнопка', kind: 'text' }, { key: 'link', label: 'Ссылка главной кнопки', kind: 'url', help: LINK_HELP },
+      { key: 'cta2', label: 'Вторая кнопка', kind: 'text', help: 'Пусто = кнопки нет' }, { key: 'link2', label: 'Ссылка второй кнопки', kind: 'url', help: LINK_HELP },
+      { key: 'featuresTitle', label: 'Заголовок списка', kind: 'text', placeholder: 'Что входит' },
+      { key: 'features', label: 'Что входит — каждый пункт с новой строки', kind: 'textarea', wide: true },
+      { key: 'featured', label: 'Выделить рамкой', kind: 'toggle' }],
+    newItem: () => ({ badge: '', name: 'Тариф', price: '', priceNote: '', text: '', cta: 'Купить', link: '#contacts', cta2: 'Задать вопрос', link2: '#contacts', featuresTitle: '', features: '', featured: false }),
     summary: d => list(d).map(i => str(i, 'name')).join(' · '),
   },
   imageText: {
@@ -154,6 +164,10 @@ export const BLOCKS: Record<BlockType, BlockDef> = {
       { key: 'highlight', label: 'Крупная фраза после истории', kind: 'textarea', help: TITLE_HELP },
       { key: 'image', label: 'Фото к истории', kind: 'image', wide: true }, { key: 'caption', label: 'Подпись к фото', kind: 'text' },
       { key: 'pillarsTitle', label: 'Заголовок направлений', kind: 'text' },
+      { key: 'moreText', label: 'Большая кнопка после направлений', kind: 'text', help: 'Пусто = кнопки нет' },
+      { key: 'moreNote', label: 'Подпись под кнопкой', kind: 'text' },
+      { key: 'moreLink', label: 'Куда ведёт большая кнопка', kind: 'url', placeholder: 'https://teletype.in/@orane/blogmillion', help: LINK_HELP },
+      { key: 'showProd', label: 'Показывать карточку продюсирования здесь', kind: 'toggle', help: 'Сейчас продюсирование показано в тарифах внизу страницы.' },
       { key: 'prodEyebrow', label: 'Продюсирование: надзаголовок', kind: 'text' },
       { key: 'prodTitle', label: 'Продюсирование: заголовок', kind: 'textarea', help: TITLE_HELP },
       { key: 'prodLead', label: 'Продюсирование: главная фраза', kind: 'textarea' },
@@ -229,18 +243,15 @@ export const PRESETS: Preset[] = [
     data: () => ({ eyebrow: 'ВИДЕО', title: 'Смотри\n*сам.*', text: '', videoUrl: '', miroUrl: '', showVideo: true, showMiro: false, cta: '', ctaLink: '#contacts' }) },
   { id: 'miro', category: 'Продукт', type: 'media', name: 'Только доска Miro', description: 'Интерактивная карта на всю ширину.',
     data: () => ({ eyebrow: 'КАРТА', title: 'Вся система\n*на одной доске.*', text: '', videoUrl: '', miroUrl: '', showVideo: false, showMiro: true, cta: '', ctaLink: '#contacts' }) },
-  { id: 'pricing', category: 'Продукт', type: 'pricing', name: 'Тарифы', nav: 'Тарифы', description: '3 формата участия, средний выделен.',
-    data: () => ({ title: 'Форматы\n*участия.*', text: 'Выбери, как хочешь пройти путь.', items: items([
-      { name: 'Самостоятельно', price: '— ₽', text: 'Доступ к материалам и карте системы.', cta: 'Выбрать', link: '#contacts', featured: false },
-      { name: 'С поддержкой', price: '— ₽', text: 'Материалы + разборы и чат участников.', cta: 'Выбрать', link: '#contacts', featured: true },
-      { name: 'Лично со мной', price: '— ₽', text: 'Индивидуальная работа и созвоны.', cta: 'Обсудить', link: '#contacts', featured: false }]) }) },
+  { id: 'pricing', category: 'Продукт', type: 'pricing', name: 'Тарифы', nav: 'Тарифы', description: 'Две карточки: БНМ навсегда и продюсирование.',
+    data: () => tariffsData() },
   { id: 'faq', category: 'Продукт', type: 'faq', name: 'Вопросы и ответы', nav: 'FAQ', description: 'Снимает частые возражения.',
     data: () => ({ title: 'Частые\n*вопросы.*', items: items([
       { q: 'Подойдёт, если я начинаю с нуля?', a: T }, { q: 'Сколько времени нужно в день?', a: T }, { q: 'Когда будут первые результаты?', a: T }, { q: 'Как проходит обучение?', a: T }]) }) },
 
   // Доверие
   { id: 'reviews', category: 'Доверие', type: 'testimonials', name: 'Отзывы — карточки', nav: 'Отзывы', description: 'Аватар, результат золотом, цифры, цитата, текст и скрины.',
-    data: () => ({ eyebrow: 'ШАГ 2 · РЕЗУЛЬТАТЫ', title: 'Посмотри, что\n*говорят другие*', text: 'Реальные результаты участников — их словами и со скринами статистики.', align: 'center', items: [xeldorReview(), nettleReview(), vivesyReview()] }) },
+    data: () => ({ eyebrow: 'ШАГ 2 · РЕЗУЛЬТАТЫ', title: 'Посмотри, что\n*говорят другие*', text: 'Реальные результаты участников — их словами и со скринами статистики.', align: 'center', items: [xeldorReview(), nettleReview(), grigoryReview(), danyaReview(), { ...vivesyReview(), shotLeft: true }] }) },
   { id: 'screens', category: 'Доверие', type: 'testimonials', name: 'Отзывы-скриншоты', description: 'Для скринов из переписок и сторис.',
     data: () => ({ title: 'Скрины\n*от учеников.*', text: 'Без редактуры — как прислали.', items: items([1, 2, 3].map(() => ({ name: 'Имя', result: '', text: '', image: '' }))) }) },
   { id: 'gallery', category: 'Доверие', type: 'gallery', name: 'Галерея', description: 'Сетка фотографий с подписями.',

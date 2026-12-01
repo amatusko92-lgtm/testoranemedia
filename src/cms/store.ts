@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Page, isAdminPath } from './types';
-import { defaultPage, migrateV4, toV6, toV7, toV8, toV9 } from './defaultPage';
+import { defaultPage, migrateV4, toV6, toV7, toV8, toV9, toV10 } from './defaultPage';
 import { publicClient, supabase } from '../lib/supabase';
 
 /**
@@ -33,7 +33,7 @@ function upgrade(page: Page): Page {
     const items = Array.isArray(voices.data.items) ? voices.data.items : [];
     voices.data.items = items.filter(i => i.name !== 'Имя ученика');
   }
-  return toV9(toV8(toV7(toV6({ version: p.version || 5, blocks: p.blocks }))));
+  return toV10(toV9(toV8(toV7(toV6({ version: p.version || 5, blocks: p.blocks })))));
 }
 
 function readCache(): Page | null {

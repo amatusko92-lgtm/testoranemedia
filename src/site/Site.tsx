@@ -189,7 +189,14 @@ function Story({ d }: { d: BlockData }) {
       </div>
     </>}
 
-    {str(d, 'prodTitle') && <Reveal className="st-prod glow">
+    {str(d, 'moreText') && <Reveal className="st-more">
+      <a className="st-more-btn" href={str(d, 'moreLink') || '#'} target={isExternal(str(d, 'moreLink')) ? '_blank' : undefined} rel="noreferrer">
+        <span className="st-more-copy"><b>{str(d, 'moreText')}</b>{str(d, 'moreNote') && <small>{str(d, 'moreNote')}</small>}</span>
+        <span className="st-more-ico"><ArrowUpRight size={26} /></span>
+      </a>
+    </Reveal>}
+
+    {str(d, 'prodTitle') && (d as Record<string, unknown>).showProd !== false && <Reveal className="st-prod glow">
       <div className="st-prod-head">
         {str(d, 'prodEyebrow') && <p className="st-prod-eyebrow">{str(d, 'prodEyebrow')}</p>}
         <h3>{rich(str(d, 'prodTitle'))}</h3>
@@ -306,14 +313,40 @@ function TelegramPost({ post }: { post: string }) {
   return <div className="tg-post" ref={ref}><a className="tg-post-fallback" href={`https://t.me/${post}`} target="_blank" rel="noreferrer">Открыть отзыв в Telegram ↗</a></div>;
 }
 
+/** Текст с ссылками: [текст](https://…) и голые https://… становятся кликабельными. */
+function linkify(text: string): React.ReactNode[] {
+  const out: React.ReactNode[] = []; const re = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(https?:\/\/[^\s)]+)/g;
+  let last = 0, m: RegExpExecArray | null, k = 0;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    const href = m[2] || m[3]; const label = m[1] || m[3].replace(/^https?:\/\/(www\.)?/, '');
+    out.push(<a key={k++} href={href} target="_blank" rel="noreferrer">{label}</a>);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+const SHOT_KEYS = ['image', 'image2', 'image3', 'image4', 'image5', 'image6', 'image7', 'image8'];
+
+function Shot({ src, i, onZoom }: { src: string; i: number; onZoom: (src: string) => void }) {
+  return <button className="rv-shot" onClick={() => onZoom(asset(src))} aria-label="Открыть скрин"><img src={asset(src)} alt={`Скрин результата ${i + 1}`} loading="lazy" /></button>;
+}
+
 function ReviewCard({ x, onZoom }: { x: ItemData; onZoom: (src: string) => void }) {
   const [open, setOpen] = useState(false);
   const stats = str(x, 'stats').split('\n').map(l => l.split('|').map(t => t.trim())).filter(p => p[0]);
-  const shots = ['image', 'image2', 'image3'].map(k => str(x, k)).filter(Boolean);
+  let shots = SHOT_KEYS.map(k => str(x, k)).filter(Boolean);
+  // «Первый скрин под текстом»: освобождает правую колонку под высокий скрин (например, TikTok).
+  const left = bool(x, 'shotLeft') && shots.length > 1 ? shots[0] : '';
+  if (left) shots = shots.slice(1);
+  // Много скринов: справа — главный, остальные — лентой во всю ширину карточки.
+  const many = shots.length >= 4;
+  const side = many ? shots.slice(0, 1) : shots;
+  const strip = many ? shots.slice(1) : [];
   const text = str(x, 'text');
   const long = text.length > 420;
   const initials = str(x, 'name').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase() || '★';
-  return <Reveal className={`rv glow${shots.length ? '' : ' no-shots'}`}>
+  return <Reveal className={`rv glow${shots.length ? '' : ' no-shots'}${many ? ' is-many' : ''}`}>
     <div className="rv-main">
       <div className="rv-head">
         {str(x, 'avatar') ? <img className="rv-ava" src={asset(str(x, 'avatar'))} alt="" loading="lazy" /> : <span className="rv-ava rv-ava-empty">{initials}</span>}
@@ -323,10 +356,12 @@ function ReviewCard({ x, onZoom }: { x: ItemData; onZoom: (src: string) => void 
       {str(x, 'result') && <h3 className="rv-result">{str(x, 'result')}</h3>}
       {stats.length > 0 && <div className="rv-stats stg">{stats.map((p, i) => <div key={i} style={{ '--i': i } as React.CSSProperties}><strong>{p[0]}</strong>{p[1] && <span>{p[1]}</span>}</div>)}</div>}
       {str(x, 'quote') && <blockquote className="rv-quote">{str(x, 'quote')}</blockquote>}
-      {text && <div className={`rv-text${open || !long ? ' open' : ''}`}>{paragraphs(text)}</div>}
+      {text && <div className={`rv-text${open || !long ? ' open' : ''}`}>{text.split(/\n{2,}/).filter(Boolean).map((p, i) => <p key={i}>{p.split('\n').map((ln, j) => <React.Fragment key={j}>{j > 0 && <br />}{linkify(ln)}</React.Fragment>)}</p>)}</div>}
       {text && long && <button className="rv-more" onClick={() => setOpen(!open)}>{open ? 'Свернуть' : 'Читать полностью'} <ChevronDown size={16} style={{ transform: open ? 'rotate(180deg)' : 'none' }} /></button>}
+      {left && <div className="rv-left-shot"><Shot src={left} i={0} onZoom={onZoom} /></div>}
     </div>
-    {shots.length > 0 && <div className={`rv-shots n${shots.length}`}>{shots.map((src, i) => <button key={i} className="rv-shot" onClick={() => onZoom(asset(src))} aria-label="Открыть скрин"><img src={asset(src)} alt={`Скрин результата ${i + 1}`} loading="lazy" /></button>)}</div>}
+    {side.length > 0 && <div className={`rv-shots n${side.length}${many ? ' rv-hero' : ''}`}>{side.map((src, i) => <Shot key={i} src={src} i={i + (left ? 1 : 0)} onZoom={onZoom} />)}</div>}
+    {strip.length > 0 && <div className="rv-strip">{strip.map((src, i) => <Shot key={i} src={src} i={i + 1} onZoom={onZoom} />)}</div>}
   </Reveal>;
 }
 
@@ -354,10 +389,29 @@ function Faq({ d }: { d: BlockData }) {
 }
 
 function Pricing({ d }: { d: BlockData }) {
-  return <section className="section pricing"><Intro d={d} /><div className="pricing-grid">{shown(list(d)).map((x, i) => <div key={x.id} className={`price-card${bool(x, 'featured') ? ' featured' : ''}`}>
-    <span>{String(i + 1).padStart(2, '0')}{bool(x, 'featured') ? ' · РЕКОМЕНДУЮ' : ''}</span><h3>{str(x, 'name')}</h3><p>{str(x, 'text')}</p><strong>{str(x, 'price')}</strong>
-    {str(x, 'cta') && <a className="text-link" href={str(x, 'link') || '#'}>{str(x, 'cta')} <ArrowUpRight size={14} /></a>}
-  </div>)}</div></section>;
+  const cards = shown(list(d));
+  const head = str(d, 'eyebrow') || str(d, 'title');
+  return <section className="section pricing pr">
+    {head && <Reveal className="step-head">{str(d, 'eyebrow') && <p className="step-eyebrow">{str(d, 'eyebrow')}</p>}<h2>{rich(str(d, 'title'))}</h2>{str(d, 'text') && <p className="step-sub">{str(d, 'text')}</p>}</Reveal>}
+    <div className={`pr-grid n${cards.length}`}>{cards.map(x => {
+      const feats = str(x, 'features').split('\n').map(t => t.trim()).filter(Boolean);
+      const ext = (h: string) => isExternal(h) ? { target: '_blank', rel: 'noreferrer' } : {};
+      return <Reveal key={x.id} className={`pr-card glow${bool(x, 'featured') ? ' featured' : ''}`}>
+        {str(x, 'badge') && <span className="pr-badge">{str(x, 'badge')}</span>}
+        <h3 className="pr-name">{str(x, 'name')}</h3>
+        <div className="pr-price"><strong className={/\d/.test(str(x, 'price')) ? '' : 'is-text'}>{str(x, 'price')}</strong>{str(x, 'priceNote') && <span>{str(x, 'priceNote')}</span>}</div>
+        {str(x, 'text') && <p className="pr-text">{str(x, 'text')}</p>}
+        <div className="pr-actions">
+          {str(x, 'cta') && <a className="button pr-main" href={str(x, 'link') || '#'} {...ext(str(x, 'link'))}>{str(x, 'cta')}</a>}
+          {str(x, 'cta2') && <a className="sc-ghost pr-second" href={str(x, 'link2') || '#'} {...ext(str(x, 'link2'))}>{str(x, 'cta2')}</a>}
+        </div>
+        {feats.length > 0 && <>
+          <div className="pr-div"><span>{str(x, 'featuresTitle') || 'Что входит'}</span></div>
+          <ul className="pr-list stg">{feats.map((t, i) => <li key={i} style={{ '--i': i } as React.CSSProperties}><span><Check size={13} /></span>{t}</li>)}</ul>
+        </>}
+      </Reveal>;
+    })}</div>
+  </section>;
 }
 
 function ImageText({ d }: { d: BlockData }) {

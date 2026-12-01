@@ -363,3 +363,67 @@ html,body,#root{background:#0d0d0d;color:#f1f0ed}main,.hero,.section,.dark-secti
 /* ===== v10: подсветка отзывов без «рамок» вокруг текста ===== */
 .rv-text:not(.open):after{display:none}
 .rv-text:not(.open){-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+
+/* ===== v10: читаемые надзаголовки секций ===== */
+.step-eyebrow{font:700 clamp(.85rem,1.1vw,1rem)/1.2 Manrope,'Segoe UI',Arial,sans-serif!important;letter-spacing:.14em!important;color:#c9a456;border:1px solid rgba(201,164,86,.45);border-bottom:1px solid rgba(201,164,86,.45);border-radius:999px;padding:.6rem 1.1rem;background:rgba(201,164,86,.07)}
+@media(max-width:600px){.step-eyebrow{font-size:.8rem!important;letter-spacing:.1em!important}}
+
+/* ===== v10: большая кнопка «Полное содержание» ===== */
+.st-more{margin:clamp(2.5rem,5vw,4rem) auto 0;max-width:1000px}
+.st-more-btn{position:relative;display:flex;align-items:center;justify-content:space-between;gap:1.5rem;padding:clamp(1.4rem,3vw,2.1rem) clamp(1.5rem,3.5vw,2.6rem);border-radius:999px;background:linear-gradient(110deg,#c9a456,#e9cf8a 45%,#c9a456 70%,#a8813c);background-size:220% 100%;color:#121110;box-shadow:0 18px 60px rgba(201,164,86,.25);transition:transform .35s,box-shadow .35s,background-position .9s;overflow:hidden}
+.st-more-btn:before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);animation:st-shine 3.6s ease-in-out infinite}
+@keyframes st-shine{0%,55%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.st-more-btn:hover{transform:translateY(-4px) scale(1.01);box-shadow:0 26px 80px rgba(201,164,86,.38);background-position:100% 0}
+.st-more-copy{position:relative;display:flex;flex-direction:column;gap:.35rem}
+.st-more-copy b{font:800 clamp(1.35rem,3vw,2.3rem)/1.05 Manrope,Arial,sans-serif;letter-spacing:-.03em;text-transform:uppercase}
+.st-more-copy small{font:600 clamp(.8rem,1.2vw,.95rem) Manrope,Arial,sans-serif;opacity:.75}
+.st-more-ico{position:relative;flex:none;display:grid;place-items:center;width:clamp(3.2rem,6vw,4.4rem);height:clamp(3.2rem,6vw,4.4rem);border-radius:50%;background:#121110;color:#c9a456;transition:transform .35s}
+.st-more-btn:hover .st-more-ico{transform:rotate(45deg)}
+@media(max-width:600px){.st-more-btn{border-radius:26px}}
+@media(prefers-reduced-motion:reduce){.st-more-btn:before{animation:none}}
+
+/* ===== v10: отзывы — много скринов, скрин слева, ссылки ===== */
+.rv-text a{color:#c9a456;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(201,164,86,.45)}
+.rv-text a:hover{text-decoration-color:#c9a456}
+.rv-left-shot{margin-top:1.6rem}
+.rv-shots.rv-hero{justify-items:center}
+.rv-shots.rv-hero .rv-shot img{max-height:640px;width:auto;max-width:100%}
+.rv-shots.n1:not(.rv-hero) .rv-shot img{max-height:760px;width:auto;max-width:100%;margin:0 auto}
+.rv-shots.n1{justify-items:center}
+.rv-strip{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.9rem;justify-content:center;padding-top:.4rem}
+.rv-strip .rv-shot{flex:0 0 auto;height:220px}
+.rv-strip .rv-shot img{height:100%;width:auto}
+@media(max-width:800px){
+  .rv-strip{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:.4rem;margin:0 -.2rem}
+  .rv-strip .rv-shot{height:180px;scroll-snap-align:start}
+  .rv-shots.rv-hero .rv-shot img,.rv-shots.n1:not(.rv-hero) .rv-shot img{max-height:520px}
+}
+
+/* ===== v10: тарифы ===== */
+.pr .pr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(1rem,2.5vw,1.8rem);max-width:1060px;margin:0 auto;align-items:start}
+.pr-card{position:relative;display:flex;flex-direction:column;background:linear-gradient(180deg,#191714,#111 55%);border:1px solid rgba(201,164,86,.28);border-radius:26px;padding:clamp(1.6rem,3vw,2.4rem);text-align:center;transition:border-color .35s,transform .35s,box-shadow .35s}
+.pr-card:hover{border-color:rgba(201,164,86,.6);transform:translateY(-4px);box-shadow:0 26px 70px rgba(0,0,0,.45)}
+.pr-card.featured{border-color:#c9a456;box-shadow:0 0 0 1px rgba(201,164,86,.25),0 30px 80px rgba(201,164,86,.12)}
+.pr-badge{align-self:stretch;margin:-.4rem 0 1.3rem;padding:.6rem 1rem;border-radius:999px;background:#c9a456;color:#121110;font:700 .8rem Manrope,Arial,sans-serif;letter-spacing:.04em}
+.pr-name{margin:0;font:800 clamp(1.05rem,1.8vw,1.3rem)/1.2 Manrope,Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#e2c47f}
+.pr-price{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:.2rem .6rem;margin:1rem 0 .4rem}
+.pr-price strong{font:800 clamp(2.3rem,5vw,3.4rem)/1 Manrope,Arial,sans-serif;letter-spacing:-.04em;color:#f6f3ec}
+.pr-price span{font:600 .95rem Manrope,Arial,sans-serif;color:#8c8984}
+.pr-text{margin:.4rem auto 0;max-width:30ch;color:#a9a6a0;font-size:.95rem;line-height:1.55}
+.pr-actions{display:grid;gap:.7rem;margin-top:1.5rem}
+.pr-actions .button,.pr-actions .sc-ghost{width:100%;min-height:54px;font-size:.8rem}
+.pr-actions .button{background:#f6f3ec;border-color:#f6f3ec;color:#121110}
+.pr-actions .button:hover{background:#c9a456;border-color:#c9a456}
+.pr-div{display:flex;align-items:center;gap:1rem;margin:1.8rem 0 1.2rem;color:#7d7a74;font:600 .72rem Manrope,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+.pr-div:before,.pr-div:after{content:"";flex:1;height:1px;background:rgba(241,240,237,.12)}
+.pr-list{list-style:none;margin:0;padding:0;display:grid;gap:.85rem;text-align:left}
+.pr-list li{display:flex;gap:.75rem;align-items:flex-start;color:#d9d6cf;font-size:.95rem;line-height:1.45}
+.pr-list li span{flex:none;display:grid;place-items:center;width:1.35rem;height:1.35rem;margin-top:.05rem;border-radius:50%;background:rgba(201,164,86,.16);color:#c9a456}
+/* одиночный/главный скрин: рамка по самой картинке, без пустых полей */
+.rv-shots.rv-hero,.rv-shots.n1{justify-items:stretch}
+.rv-shots.rv-hero .rv-shot,.rv-shots.n1 .rv-shot{width:100%;display:flex;justify-content:center;background:none;border:0;border-radius:0;overflow:visible;box-shadow:none}
+.rv-shots.rv-hero .rv-shot img,.rv-shots.n1 .rv-shot img{width:auto;max-width:100%;height:auto;max-height:680px;margin:0;border-radius:16px;border:1px solid rgba(241,240,237,.1)}
+.rv-shots.rv-hero .rv-shot:hover,.rv-shots.n1 .rv-shot:hover{box-shadow:none}
+.rv-shots.rv-hero .rv-shot:hover img,.rv-shots.n1 .rv-shot:hover img{border-color:#c9a456;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.pr-price strong.is-text{font-size:clamp(1.8rem,3.6vw,2.5rem)}
+.pr .pr-grid{align-items:stretch}

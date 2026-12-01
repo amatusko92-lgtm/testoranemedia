@@ -1,3 +1,4 @@
+import { mediaUrl } from '../lib/supabase';
 export type FieldValue = string | boolean;
 export type ItemData = { id: string; hidden?: boolean; [key: string]: FieldValue | undefined };
 export type BlockData = { [key: string]: FieldValue | ItemData[] | undefined };
@@ -10,7 +11,7 @@ export type BlockType =
 /** label — своё название блока в панели, nav — пункт меню в шапке сайта (пусто = не показывать). */
 export type Block = { id: string; type: BlockType; hidden?: boolean; label?: string; nav?: string; data: BlockData };
 export type Page = { version: number; blocks: Block[] };
-export const PAGE_VERSION = 9;
+export const PAGE_VERSION = 10;
 
 export const uid = (prefix = 'b') => prefix + Math.random().toString(36).slice(2, 9);
 
@@ -58,7 +59,7 @@ export function tgPostId(url: string): string | null {
 export const BASE: string = import.meta.env.BASE_URL || '/';
 /** '/oleg-hero.jpg' → '/orane/oleg-hero.jpg' на GitHub Pages; внешние ссылки не трогает. */
 export const asset = (src: string): string =>
-  src && src.startsWith('/') && !src.startsWith('//') ? BASE + src.slice(1) : src;
+  src && src.startsWith('/') && !src.startsWith('//') ? BASE + src.slice(1) : mediaUrl(src || '');
 /** Открыта ли админка (/admin или /<репозиторий>/admin). */
 export const isAdminPath = (): boolean => {
   const p = location.pathname;

@@ -41,7 +41,7 @@ export function migrateV4(old: Record<string, any>): Page {
     if (old.testimonials) get('voices').data.items = conv(old.testimonials, x => ({ name: x.title, result: x.meta || '', text: x.text, image: x.image || '' }));
     if (old.contacts) Object.assign(get('contacts').data, { title: old.contacts.title, text: old.contacts.text, email: old.contacts.email, telegram: old.contacts.telegram, instagram: old.contacts.instagram });
   } catch { /* битые данные — остаёмся на стандартной странице */ }
-  return toV9(toV8(toV7(toV6(page))));
+  return toV10(toV9(toV8(toV7(toV6(page)))));
 }
 
 /* ================= версия 6: «Кто я» → видео БНМ → отзывы ================= */
@@ -135,7 +135,7 @@ export function toV6(page: Page): Page {
 
 /** Стартовая страница: «Кто я» → бегущая строка → видео БНМ → отзывы → контакты. */
 export function defaultPage(): Page {
-  const p = toV9(toV8(toV7(toV6(legacyPage()))));
+  const p = toV10(toV9(toV8(toV7(toV6(legacyPage())))));
   return { version: PAGE_VERSION, blocks: p.blocks.filter(b => !b.hidden) };
 }
 
@@ -147,9 +147,13 @@ export function storyData(): BlockData {
     title: 'Полжизни опыта —\n*в одной системе*',
     text: 'Я потратил полжизни, чтобы разобраться, как работают соцсети: как привлекать внимание, развивать личный бренд и превращать навыки в деньги.\nБлагодаря интернету я стал финансово свободным в 19 — и по пути совершил кучу ошибок, понял вещи, до которых люди доходят годами.\nПостепенно начал собирать всё самое полезное в одном месте: свои наработки, инструкции, гайды, разборы и опыт окружения, которое уже добилось результата.',
     highlight: 'Так появился\n*«Блог на миллион»*',
-    image: '/photos/oleg-desk.jpg',
-    caption: 'Полжизни — за этим столом',
+    image: '/bnm-cover.jpg',
+    caption: '',
     pillarsTitle: 'Из чего состоит БНМ',
+    moreText: 'Полное содержание БНМ',
+    moreNote: 'Все разделы и материалы — по шагам',
+    moreLink: 'https://teletype.in/@orane/blogmillion',
+    showProd: false,
     items: items([
       { icon: '🧠', title: 'Мышление', text: 'Прежде чем строить навык, бизнес или медиа — разберись, как ты сам думаешь и действуешь.', image: '/photos/oleg-window.jpg' },
       { icon: '🌿', title: 'Жизнь и среда', text: 'То, что влияет на тебя каждый день: окружение, страхи, отношения, привычки и отдых.', image: '/oleg-hero.jpg' },
@@ -265,4 +269,110 @@ export function toV9(page: Page): Page {
     b.data = { ...b.data, items: its };
   }
   return { version: 9, blocks };
+}
+
+/* ================= версия 10: новые отзывы, кнопка «Полное содержание», тарифы ================= */
+
+export const BNM_CONTENT_URL = 'https://teletype.in/@orane/blogmillion';
+
+export function grigoryReview(): ItemData {
+  return {
+    id: uid(), name: 'Григорий', avatar: '/reviews/grigory-avatar.jpg', niche: 'Монтаж · YouTube @nxghteek', date: 'ноябрь 2026',
+    result: 'Первое видео про монтаж — 11 тыс. просмотров за 4 дня',
+    stats: '11 тыс. | просмотров на видео за 4 дня\n7 728 | просмотров за 48 часов\n297 | подписчиков на канале',
+    quote: 'Смог выбрать для себя направление и понять, как вообще развиваться.',
+    text: [
+      'Привет! Я занимаюсь монтажом чуть больше двух недель. Раньше вёл YouTube по GTA5RP, но сама игра поднадоела, а просмотры вообще не набирались — обычно 200–300.',
+      'Сделал портфолио и создал ТГК. Первую неделю просто делал видео для портфолио, потом начал искать клиентов в Telegram-чатах. Нашёл только одного — продюсера, и от него пока был один заказ. Сейчас мне кажется, что так найти нормальных клиентов почти нереально: там пишут сотни таких же монтажёров и предлагают монтировать за копейки.',
+      'Поэтому я решил запустить YouTube про монтаж. Залил первое видео, и для первого ролика оно набрало неплохо — вот канал: https://www.youtube.com/@nxghteek. С видео написали пару человек по поводу монтажа (пока договариваемся), плюс в ТГК пришло 20 человек.',
+      'Дальше буду делать упор на YouTube и пробовать другие способы поиска клиентов — начну делать рассылки ютуберам и так далее.',
+      'Orane Media мне на 100% помог, и я уверен, что будет помогать дальше: здесь очень много полезной информации и про жизнь, и про медиасферу. Если конкретнее — я смог выбрать для себя направление и понять, как вообще развиваться. Удобно, что всё разделено по темам: можно сразу сориентироваться, даже если не понимаешь, с чего начать. Есть даже гайды по отдельным сферам (монтаж, дизайн) от людей, которые в них работают и точно знают, о чём говорят.',
+    ].join('\n\n'),
+    image: '/reviews/grigory-2.jpg', image2: '/reviews/grigory-1.jpg', image3: '/reviews/grigory-3.jpg', image4: '/reviews/grigory-4.jpg',
+  };
+}
+
+export function danyaReview(): ItemData {
+  return {
+    id: uid(), name: 'DanyaFlow', avatar: '/reviews/danya-avatar.jpg', niche: 'Превью и дизайн · SEISHIRO DESIGN', date: 'ноябрь 2026',
+    result: '253 $ за 17 дней — в 14 лет',
+    stats: '253 $ | заработок за 17 дней ноября\n400 → 700 ₽ | цена превью за неделю\n~4 | клиента в день',
+    quote: 'Столько помощи, сколько получил здесь, я ещё нигде не видел.',
+    text: [
+      'В общем, сидел в приватке. Очень полезные люди в чате сильно помогли мне в начинаниях, развитии и освоении способов продаж. [Алексею Кошаку](https://t.me/KoshakSo2) — отдельное спасибо! И главному по гениальности — [Олегу Орейну](https://t.me/oraneytt).',
+      'Я просто начал прислушиваться к советам людей в чате, и они очень сильно помогали. Благодаря чату нашёл первых клиентов на превью. Сначала продавал превью всего за 400 рублей, но уже через неделю их покупали в среднем за 700. В среднем было по 4 клиента в день.',
+      'Сейчас работаю со многими ютуберами, в том числе с теми, кого раньше сам смотрел, — например, с Waki. Благодаря этому развил навыки создания превью и работы с ИИ: в GTA-сфере мои превью стали очень заметными и кликабельными, а я буквально стал сарафанным радио — люди рекомендуют меня друг другу, и с каждым днём идёт развитие.',
+      'Благодаря приватке я научился правильно питаться, появился баланс между работой и отдыхом, и я перестал выгорать.',
+      'Чувствую себя так, будто всё это происходит во сне. Сначала деньги казались чем-то недосягаемым, но даже первые 400 рублей помогли частично избавиться от этого ощущения и дали огромную мотивацию.',
+      'Я в приватке с самого открытия, и столько помощи, сколько получил здесь, я ещё нигде не видел. Купил iPhone 15 Plus за 48 тысяч — сам заработал на него чистыми 32 тысячи. Частично развил свой ТГК, откуда и идут клиенты: [SEISHIRO DESIGN](https://t.me/seishirodesign).',
+      'Мой заработок за ноябрь (за 17 дней) — 253 $. В 14 лет ⚡ Часть оплаты лежит на банковских картах.',
+      'Оценка приватки:\nГайды — 10/10\nМотивация — 9/10\nГотовая информация — 8/10\nЧат приватки — 100/10 ⚡',
+    ].join('\n\n'),
+    image: '/reviews/danya-1.jpg', image2: '/reviews/danya-4.jpg', image3: '/reviews/danya-2.jpg', image4: '/reviews/danya-3.jpg',
+    image5: '/reviews/danya-6.jpg', image6: '/reviews/danya-5.jpg', image7: '/reviews/danya-7.jpg',
+  };
+}
+
+export function tariffsData(story?: BlockData): BlockData {
+  const s = story || storyData();
+  return {
+    eyebrow: 'ТАРИФЫ',
+    title: 'Выбери свой\n*формат*',
+    text: '',
+    items: items([
+      {
+        badge: '', name: 'Блог на миллион', price: '— ₽', priceNote: 'доступ навсегда',
+        text: 'Вся система: мышление, жизнь и среда, навык и деньги, медиа.',
+        cta: 'Вступить в БНМ', link: '#contacts', cta2: 'Полное содержание', link2: BNM_CONTENT_URL,
+        featuresTitle: 'Что входит',
+        features: 'Доступ ко всем материалам — навсегда\nГайды, в том числе гайд на 100к\nГайды по сферам: монтаж, дизайн и другие\nМини-подкасты и голосовые разборы\nЧат участников — 100+ человек\nНовые материалы и обновления',
+        featured: false,
+      },
+      {
+        badge: 'Личная работа', name: 'ORANE MEDIA BRAND', price: 'Индивидуально', priceNote: 'после созвона',
+        text: str(s, 'prodText') || 'Вместе разбираемся, что конкретно делать именно тебе.',
+        cta: str(s, 'cta') || 'Хочу на продюсирование', link: str(s, 'ctaLink') || '#contacts', cta2: 'Задать вопрос', link2: 'https://t.me/oraneyt',
+        featuresTitle: 'Внутри работы',
+        features: str(s, 'prodList') || storyData().prodList as string,
+        featured: true,
+      },
+    ]),
+  };
+}
+
+const REVIEW_ORDER = ['xeldor', 'nettle', 'григорий', 'danyaflow', 'vivesy'];
+
+export function toV10(page: Page): Page {
+  if ((page.version || 0) >= 10) return page;
+  let blocks: Block[] = JSON.parse(JSON.stringify(page.blocks));
+  const story = blocks.find(b => b.type === 'story' && !b.hidden);
+  if (story) {
+    const d = story.data as Record<string, unknown>;
+    if (!d.image || d.image === '/photos/oleg-desk.jpg') d.image = '/bnm-cover.jpg';
+    if (/полжизни/i.test(String(d.caption || ''))) d.caption = '';
+    if (!d.moreText) { d.moreText = 'Полное содержание БНМ'; d.moreNote = 'Все разделы и материалы — по шагам'; d.moreLink = BNM_CONTENT_URL; }
+    d.showProd = false;
+    // Видео про БНМ — сразу после «Из чего состоит БНМ» и кнопки.
+    const show = blocks.find(b => b.type === 'showcase' && !b.hidden);
+    if (show) { blocks = blocks.filter(b => b !== show); blocks.splice(blocks.indexOf(story) + 1, 0, show); }
+  }
+  const voices = blocks.find(b => b.type === 'testimonials' && !b.hidden) || blocks.find(b => b.type === 'testimonials');
+  if (voices) {
+    const its = list(voices.data);
+    const has = (n: string) => its.some(i => str(i, 'name').toLowerCase() === n);
+    if (!has('григорий')) its.push(grigoryReview());
+    if (!has('danyaflow')) its.push(danyaReview());
+    for (const it of its) if (str(it, 'name').toLowerCase() === 'vivesy' && it.shotLeft === undefined) it.shotLeft = true;
+    const rank = (i: ItemData) => { const r = REVIEW_ORDER.indexOf(str(i, 'name').toLowerCase()); return r < 0 ? 99 : r; };
+    its.sort((a, b) => rank(a) - rank(b));
+    voices.data = { ...voices.data, items: its };
+  }
+  if (!blocks.some(b => b.type === 'pricing' && !b.hidden)) {
+    const tariffs: Block = { id: 'tariffs', type: 'pricing', label: 'Тарифы', nav: 'Тарифы', data: tariffsData(story?.data) };
+    const contacts = blocks.findIndex(b => b.type === 'contacts' && !b.hidden);
+    const after = voices && !voices.hidden ? blocks.indexOf(voices) + 1 : -1;
+    const at = after > 0 ? after : contacts >= 0 ? contacts : blocks.length;
+    blocks.splice(at, 0, tariffs);
+  }
+  return { version: 10, blocks };
 }
